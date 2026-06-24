@@ -90,19 +90,81 @@ function parseGoodNewsMarkdown(markdown, year, month){
   return results;
 }
 
-// CORS 우회용 fetch — 1차로 직접 시도, 실패 시 프록시 재시도
+// 진단 로그 — 각 단계의 시도/결과를 기록해 화면에서 확인 가능하게 함
+function resetFetchDebugLog(){
+  window.__fetchDebugLog = [];
+}
+function logFetchDebug(entry){
+  if(!window.__fetchDebugLog) window.__fetchDebugLog = [];
+  window.__fetchDebugLog.push({ time: new Date().toISOString(), ...entry });
+}
+
+// CORS 우회용 fetch — 1차로 직접 시도, 실패 시 복수 프록시를 순서대로 재시도
 async function fetchWithFallback(url){
+  resetFetchDebugLog();
+
+  // ---- 1단계: 직접 fetch ----
   try{
+    logFetchDebug({ step: 'direct', status: 'trying', url });
     const res = await fetch(url, { mode: 'cors' });
-    if(res.ok) return await res.text();
+    if(res.ok){
+      const text = await res.text();
+      logFetchDebug({ step: 'direct', status: 'success', httpStatus: res.status, length: text.length, preview: text.slice(0, 500) });
+      return text;
+    }
+    logFetchDebug({ step: 'direct', status: 'http-error', httpStatus: res.status });
     throw new Error('status ' + res.status);
   }catch(e){
-    // 프록시 fallback
-    const proxyUrl = 'https://corsproxy.io/?url=' + encodeURIComponent(url);
-    const res2 = await fetch(proxyUrl);
-    if(!res2.ok) throw new Error('프록시 요청도 실패했습니다.');
-    return await res2.text();
+    logFetchDebug({ step: 'direct', status: 'failed', error: e.message });
   }
+
+  // ---- 2단계: 프록시들을 순서대로 시도 ----
+  const proxies = [
+    { name: 'corsproxy.io', build: (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u), unwrap: null },
+    { name: 'allorigins.win(raw)', build: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u), unwrap: null },
+    { name: 'allorigins.win(get/json)', build: (u) => 'https://api.allorigins.win/get?url=' + encodeURIComponent(u), unwrap: (text) => {
+        try{ return JSON.parse(text).contents; }catch(e){ return null; }
+      }
+    },
+  ];
+
+  for(const proxy of proxies){
+    const proxyUrl = proxy.build(url);
+    try{
+      logFetchDebug({ step: proxy.name, status: 'trying', url: proxyUrl });
+      const res2 = await fetch(proxyUrl);
+      if(!res2.ok){
+        logFetchDebug({ step: proxy.name, status: 'http-error', httpStatus: res2.status });
+        continue;
+      }
+      let text2 = await res2.text();
+      logFetchDebug({ step: proxy.name, status: 'response-received', httpStatus: res2.status, length: text2.length, preview: text2.slice(0, 500) });
+
+      if(proxy.unwrap){
+        const unwrapped = proxy.unwrap(text2);
+        if(unwrapped === null){
+          logFetchDebug({ step: proxy.name, status: 'unwrap-failed' });
+          continue;
+        }
+        text2 = unwrapped;
+        logFetchDebug({ step: proxy.name, status: 'unwrapped', length: text2.length, preview: text2.slice(0, 500) });
+      }
+
+      // 응답이 실제로 우리가 찾는 패턴(요일 괄호 포함 날짜 줄)을 담고 있는지 최소 확인
+      if(!/\d{1,2}일\([월화수목금토일]\)/.test(text2)){
+        logFetchDebug({ step: proxy.name, status: 'pattern-not-found' });
+        continue;
+      }
+
+      logFetchDebug({ step: proxy.name, status: 'success' });
+      return text2;
+    }catch(e){
+      logFetchDebug({ step: proxy.name, status: 'failed', error: e.message });
+    }
+  }
+
+  logFetchDebug({ step: 'all', status: 'all-failed' });
+  throw new Error('직접 요청과 모든 프록시가 실패했습니다.');
 }
 
 /**
@@ -150,10 +212,12 @@ async function fetchLiturgyMonth(year, month){
   }
 
   const parsed = parseGoodNewsMarkdown(workText, year, month);
+  logFetchDebug({ step: 'parse', status: 'done', parsedCount: parsed.length, parsedSample: parsed.slice(0,3) });
 
   // 이 사이트는 서버 세션 상태에 따라 요청한 달과 다른 데이터를 반환하는 경우가
   // 있어, 받은 데이터가 실제로 요청한 연/월과 일치하는지 자체 검증한다.
   const verification = verifyLiturgyResult(parsed, year, month);
+  logFetchDebug({ step: 'verify', status: verification.valid ? 'valid' : 'invalid', reason: verification.reason });
   if(!verification.valid){
     const err = new Error('사이트에서 요청한 월과 다른 데이터를 반환했어요. 새로고침 후 다시 시도해주세요.');
     err.code = 'MONTH_MISMATCH';
