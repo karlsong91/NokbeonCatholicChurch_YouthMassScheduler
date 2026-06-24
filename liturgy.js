@@ -26,38 +26,111 @@ function detectLiturgyColor(text){
   return { code: 'green', hex: '#3F7D58', label: '미상' };
 }
 
-// "21일(일) [(녹)연중 제12주일](...)" 형태의 마크다운 라인을 파싱
-function parseGoodNewsMarkdown(markdown, year, month){
+/**
+ * 가톨릭굿뉴스 매일미사 월력 HTML을 DOMParser로 파싱한다.
+ * 정규식으로 HTML 구조를 추정하지 않고, 실제 DOM을 순회하여
+ * "21일(일)" 같은 날짜 패턴을 가진 요소를 찾아 그 안의 링크 텍스트를 추출한다.
+ * 이 방식은 사이트의 구체적인 class/id 마크업이 바뀌어도, 날짜 텍스트 패턴이
+ * 유지되는 한 계속 동작하도록 설계되었다.
+ */
+function parseGoodNewsHtml(html, year, month){
   const results = [];
-  const lineRegex = /^- (\d{1,2})일\(([월화수목금토일])\)\s*(.+)$/;
-  const lines = markdown.split('\n');
+  const dateLineRegex = /^(\d{1,2})일\(([월화수목금토일])\)/;
 
-  for(const line of lines){
-    const m = line.match(lineRegex);
-    if(!m) continue;
+  let doc;
+  try{
+    const parser = new DOMParser();
+    doc = parser.parseFromString(html, 'text/html');
+  }catch(e){
+    logFetchDebug({ step: 'dom-parse', status: 'failed', error: e.message });
+    return results;
+  }
+
+  // 날짜 텍스트 패턴("21일(일)...")을 포함하는 모든 요소를 후보로 수집.
+  // 보통 <li> 단위로 한 줄씩 들어있을 가능성이 높지만, 혹시 다른 태그(div, p 등)일 수도
+  // 있으므로 li/div/p/span 전체를 후보로 넓게 잡고 중복(부모-자식 모두 매칭)은 아래에서 정리한다.
+  const candidateTags = ['li', 'div', 'p', 'span', 'dd', 'td'];
+  const candidates = [];
+  candidateTags.forEach(tag => {
+    doc.querySelectorAll(tag).forEach(el => candidates.push(el));
+  });
+
+  logFetchDebug({ step: 'dom-parse', status: 'candidates-found', count: candidates.length });
+
+  // 같은 날짜 줄이 부모/자식 요소 양쪽에서 매칭되는 중복을 막기 위해,
+  // "이 요소의 직계 텍스트(자식 요소 제외)가 날짜 패턴으로 시작하는 것"만 인정한다.
+  const matchedDays = new Map(); // day -> {weekday, links}
+
+  candidates.forEach(el => {
+    // 1차: 이 요소의 가장 앞쪽 텍스트 노드만 확인 (자식 요소의 텍스트까지 합쳐진 el.textContent 전체를 쓰면
+    // 상위 요소에서 같은 매칭이 중복 발생하므로, 첫 텍스트 노드 기준으로 좁힌다)
+    let firstText = '';
+    for(const node of el.childNodes){
+      if(node.nodeType === 3){ // TEXT_NODE
+        firstText += node.textContent;
+      }else{
+        break; // 첫 비텍스트 노드(보통 <a>) 만나면 중단
+      }
+    }
+    firstText = firstText.trim();
+    let m = firstText.match(dateLineRegex);
+
+    // 2차: 1차에서 못 찾았다면, 날짜 텍스트가 <span> 등 별도 요소로 감싸진 경우를 대비해
+    // 이 요소 바로 안의 첫 자식 요소(엘리먼트)의 텍스트도 확인한다.
+    // 단, el.textContent 전체(모든 자손 포함)를 그대로 쓰면 부모 요소에서도 매칭되어
+    // 중복이 발생하므로, "첫 자식 요소 하나"의 textContent까지만 확인하는 것으로 범위를 한정한다.
+    if(!m){
+      const firstElementChild = el.firstElementChild;
+      if(firstElementChild){
+        const combined = (firstElementChild.textContent || '').trim();
+        const mm = combined.match(dateLineRegex);
+        if(mm) m = mm;
+      }
+    }
+
+    if(!m) return;
+
     const day = parseInt(m[1], 10);
     const weekdayChar = m[2];
-    const rest = m[3];
 
-    // 모든 [텍스트](링크) 항목 추출 — 한국어/영어 두 개 또는 그 이상이 있을 수 있음
-    const linkItems = [];
-    const linkRegex = /\[([^\]]+)\]\([^)]+\)/g;
-    let lm;
-    while((lm = linkRegex.exec(rest)) !== null){
-      linkItems.push(lm[1]);
+    // 이미 더 바깥쪽(부모) 요소에서 같은 day가 잡혔다면 더 안쪽 요소가 보통 더 정확하므로 덮어쓰되,
+    // 같은 day에 대해 링크 개수가 더 적은(즉 더 좁은 범위) 쪽을 우선한다.
+    const linkEls = el.querySelectorAll('a');
+    const linkTexts = Array.from(linkEls).map(a => a.textContent.trim()).filter(Boolean);
+
+    if(linkTexts.length === 0) return; // 링크가 없는 요소는 날짜 헤더가 아닌 것으로 판단
+
+    const existing = matchedDays.get(day);
+    if(!existing || linkTexts.length < existing.links.length){
+      matchedDays.set(day, { weekday: weekdayChar, links: linkTexts });
     }
+  });
+
+  logFetchDebug({ step: 'dom-parse', status: 'days-matched', count: matchedDays.size, days: Array.from(matchedDays.keys()) });
+
+  matchedDays.forEach((info, day) => {
+    const { weekday: weekdayChar, links } = info;
+    const isSunday = weekdayChar === '일';
+
     // 한국어 항목만(한글이 포함된 것) 선택
-    const koreanItems = linkItems.filter(t => /[가-힣]/.test(t));
+    const koreanItems = links.filter(t => /[가-힣]/.test(t));
+    if(koreanItems.length === 0) return;
 
-    if(koreanItems.length === 0) continue;
+    // 주일 + 대축일 후보만 추림
+    let candidatesText = koreanItems.filter(t => t.includes('주일') || t.includes('대축일'));
 
-    // 주일 + 대축일 후보만 추림: "주일" 포함 OR "대축일" 포함
-    const candidates = koreanItems.filter(t => t.includes('주일') || t.includes('대축일'));
-    if(candidates.length === 0) continue;
+    // 일요일인데도 "주일"/"대축일" 텍스트가 없는 경우가 있다 — 신심 미사 명칭이
+    // 정식 주일명보다 먼저 표시되는 경우(예: "한국 성직자들의 수호자 ... - 신심 미사")가
+    // 실제로 확인되었기 때문에, 이런 날을 통째로 누락시키지 않도록 일요일이면
+    // 첫 번째 한국어 항목을 그대로 후보로 채택한다(전야미사 텍스트만 아니면).
+    if(candidatesText.length === 0 && isSunday){
+      candidatesText = koreanItems.filter(t => !t.includes('전야'));
+    }
+    if(candidatesText.length === 0) return;
 
     // 전야미사 등은 제외
-    const finalCandidates = candidates.filter(t => !t.includes('전야'));
-    if(finalCandidates.length === 0) continue;
+    const finalCandidates = candidatesText.filter(t => !t.includes('전야'));
+    if(finalCandidates.length === 0) return;
 
     // 우선순위: 대축일 > 주일 (같은 날 여러 항목이면 대축일을 메인으로)
     finalCandidates.sort((a,b) => {
@@ -68,10 +141,8 @@ function parseGoodNewsMarkdown(markdown, year, month){
 
     const mainText = finalCandidates[0];
     const color = detectLiturgyColor(mainText);
-    // "(녹)연중 제12주일" → "연중 제12주일" 만 추출
     const cleanTitle = mainText.replace(/^\([가-힣]\)/, '').trim();
     const isHolyDay = cleanTitle.includes('대축일');
-    const isSunday = weekdayChar === '일';
 
     results.push({
       id: uid('d'),
@@ -83,10 +154,11 @@ function parseGoodNewsMarkdown(markdown, year, month){
       isSunday,
       isHolyDay,
       source: 'auto',
-      include: isSunday || isHolyDay, // 기본 포함 여부
+      include: isSunday || isHolyDay,
     });
-  }
+  });
 
+  results.sort((a, b) => a.day - b.day);
   return results;
 }
 
@@ -197,21 +269,9 @@ async function fetchLiturgyMonth(year, month){
   const url = `https://maria.catholic.or.kr/mi_pr/missa/missa.asp?schcode=&mode=month&goMonth=${targetDate}&missatype=DA`;
 
   const html = await fetchWithFallback(url);
+  logFetchDebug({ step: 'html-received', status: 'ok', length: html.length });
 
-  // HTML에서 본문 텍스트 추출이 필요하므로, 마크다운이 아닌 raw HTML에서
-  // "- 21일(일) [(녹)연중 제12주일](...)" 형태 그대로 들어있는지 확인하고,
-  // 혹시 HTML 태그로 감싸진 경우를 대비해 a 태그 패턴도 같이 지원한다.
-  let workText = html;
-
-  // a 태그 -> [text](href) 형태로 단순 변환 (혹시 raw HTML이 온 경우 대비)
-  if(/<a\s/i.test(html)){
-    workText = html.replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g, '[$2]($1)');
-    // li 단위 줄바꿈 보정
-    workText = workText.replace(/<li[^>]*>/g, '\n- ').replace(/<\/li>/g, '');
-    workText = workText.replace(/<[^>]+>/g, '');
-  }
-
-  const parsed = parseGoodNewsMarkdown(workText, year, month);
+  const parsed = parseGoodNewsHtml(html, year, month);
   logFetchDebug({ step: 'parse', status: 'done', parsedCount: parsed.length, parsedSample: parsed.slice(0,3) });
 
   // 이 사이트는 서버 세션 상태에 따라 요청한 달과 다른 데이터를 반환하는 경우가
