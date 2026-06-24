@@ -140,10 +140,14 @@ async function handleFetchLiturgy(){
   const month = parseInt(document.getElementById('monthInput').value, 10);
   const statusEl = document.getElementById('fetchStatus');
   const btn = document.getElementById('fetchLiturgyBtn');
+  const debugBtn = document.getElementById('showDebugBtn');
+  const debugPanel = document.getElementById('debugPanel');
 
   statusEl.textContent = '전례력을 불러오는 중...';
   statusEl.className = 'status-line';
   btn.disabled = true;
+  debugBtn.classList.add('hidden');
+  debugPanel.classList.add('hidden');
 
   try{
     const result = await fetchLiturgyMonth(year, month);
@@ -170,7 +174,31 @@ async function handleFetchLiturgy(){
     statusEl.className = 'status-line err';
   }finally{
     btn.disabled = false;
+    // 진단 로그가 있으면 버튼 노출 (성공이든 실패든 항상 확인 가능하게)
+    if(window.__fetchDebugLog && window.__fetchDebugLog.length > 0){
+      debugBtn.classList.remove('hidden');
+    }
   }
+}
+
+function renderDebugPanel(){
+  const debugPanel = document.getElementById('debugPanel');
+  const log = window.__fetchDebugLog || [];
+  if(log.length === 0){
+    debugPanel.textContent = '진단 로그가 없어요.';
+  }else{
+    debugPanel.textContent = log.map((entry, i) => {
+      const lines = [`[${i+1}] step=${entry.step} status=${entry.status}`];
+      Object.keys(entry).forEach(k => {
+        if(['step','status','time'].includes(k)) return;
+        let val = entry[k];
+        if(typeof val === 'object') val = JSON.stringify(val);
+        lines.push(`    ${k}: ${val}`);
+      });
+      return lines.join('\n');
+    }).join('\n\n');
+  }
+  debugPanel.classList.toggle('hidden');
 }
 
 function handleAddDateManually(){
@@ -595,6 +623,7 @@ function init(){
 
   document.getElementById('fetchLiturgyBtn').addEventListener('click', handleFetchLiturgy);
   document.getElementById('addDateBtn').addEventListener('click', handleAddDateManually);
+  document.getElementById('showDebugBtn').addEventListener('click', renderDebugPanel);
 
   document.getElementById('addPersonBtn').addEventListener('click', handleAddPerson);
   document.getElementById('importPeopleBtn').addEventListener('click', handleImportExportPeople);
