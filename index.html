@@ -7,7 +7,342 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/static/pretendard.min.css">
-<link rel="stylesheet" href="style.css">
+<style>
+/* ===================== 토큰 ===================== */
+:root{
+  --bg: #0F1115;
+  --panel: #181B21;
+  --panel-2: #1E222A;
+  --line: #272B33;
+  --line-soft: #20242C;
+  --text: #E8E6E1;
+  --text-dim: #ABB0BA;
+  --text-faint: #6E7280;
+  --accent: #C9A24B;      /* 금색 — 전례 장식 느낌 */
+  --accent-dim: #8C7536;
+  --green: #3F7D58;       /* 연중(녹) */
+  --red: #9B3B3B;         /* 순교자(홍) */
+  --white-lit: #C7C2B4;   /* 대축일(백) */
+  --purple: #6B5294;      /* 사순/대림(자) */
+  --danger: #C0524A;
+  --radius: 14px;
+  --radius-sm: 9px;
+  font-size: 16px;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(201,162,75,0.06), transparent 60%),
+    radial-gradient(ellipse 700px 600px at 100% 0%, rgba(63,125,88,0.05), transparent 55%);
+  color: var(--text);
+  font-family: 'Pretendard', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+h1,h2,h3{ font-family: 'Noto Serif KR', serif; margin: 0; }
+
+button{ font-family: inherit; }
+input, select, textarea{ font-family: inherit; }
+
+/* ===================== 레이아웃 ===================== */
+.app-shell{ display:flex; flex-direction:column; min-height:100vh; }
+
+.topbar{
+  position: sticky; top:0; z-index: 50;
+  background: rgba(15,17,21,0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner{
+  max-width: 980px; margin: 0 auto;
+  padding: 14px 18px 0 18px;
+}
+.brand{ display:flex; align-items:center; gap:12px; margin-bottom: 14px;}
+.brand-mark{
+  width: 10px; height: 34px; border-radius: 3px;
+  background: linear-gradient(180deg, var(--green), var(--accent-dim));
+  flex-shrink: 0;
+}
+.brand-text h1{ font-size: 19px; font-weight: 600; letter-spacing: 0.2px; }
+.brand-sub{ margin: 2px 0 0; font-size: 12.5px; color: var(--text-faint); }
+
+.tabs{
+  display:flex; gap: 4px; overflow-x:auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar{ display:none; }
+.tab{
+  flex-shrink:0;
+  background: none; border:none; color: var(--text-faint);
+  font-size: 14px; font-weight: 500;
+  padding: 9px 14px 11px;
+  border-bottom: 2px solid transparent;
+  cursor:pointer;
+  transition: color 0.15s;
+}
+.tab:hover{ color: var(--text-dim); }
+.tab.active{ color: var(--accent); border-bottom-color: var(--accent); }
+
+.content{
+  flex: 1;
+  max-width: 980px; width:100%;
+  margin: 0 auto;
+  padding: 20px 18px 80px;
+}
+
+.panel.hidden{ display:none; }
+
+.panel-head{ margin-bottom: 16px; }
+.panel-head h2{ font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.hint{ color: var(--text-faint); font-size: 13px; line-height: 1.5; margin: 0; }
+
+/* ===================== 카드 ===================== */
+.card{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.card-head-row{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom: 12px;
+}
+.card-head-row h3{ font-size: 15px; font-weight: 600; }
+.sub-title{ font-size: 14px; font-weight: 600; margin: 0 0 10px; color: var(--text-dim); }
+
+.controls-card{ display:flex; align-items:flex-end; gap: 10px; flex-wrap: wrap; }
+
+/* ===================== 폼 요소 ===================== */
+.field{ display:flex; flex-direction:column; gap:5px; font-size:12.5px; color: var(--text-faint); }
+.field.grow{ flex:1; min-width: 160px; }
+.field-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; width:100%; }
+
+input[type="number"], input[type="text"], select{
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  font-size: 14px;
+  min-width: 90px;
+}
+input[type="number"]:focus, input[type="text"]:focus, select:focus{
+  outline: 2px solid var(--accent-dim);
+  outline-offset: 0;
+}
+select{ appearance:none; cursor:pointer; }
+
+.vote-textarea{
+  width: 100%;
+  min-height: 220px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  resize: vertical;
+  font-family: 'Pretendard', monospace;
+}
+.vote-textarea:focus{ outline: 2px solid var(--accent-dim); }
+
+/* ===================== 버튼 ===================== */
+.btn{
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:hover{ background: #262B34; border-color: #353B47; }
+.btn:active{ transform: scale(0.98); }
+.btn-primary{
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1B1505;
+  font-weight: 600;
+}
+.btn-primary:hover{ background: #D9B65C; border-color:#D9B65C; }
+.btn-ghost{ background: transparent; }
+.btn-sm{ padding: 7px 12px; font-size: 13px; }
+.btn-icon{ margin-right: 4px; }
+.btn:disabled{ opacity:0.45; cursor:not-allowed; }
+
+.status-line{ font-size: 12.5px; color: var(--text-faint); min-height: 18px; margin: 8px 0 0; }
+.status-line.ok{ color: var(--green); }
+.status-line.err{ color: var(--danger); }
+
+.badge{
+  font-size: 12px; padding: 3px 9px; border-radius: 20px;
+  background: var(--panel-2); color: var(--text-dim); border:1px solid var(--line);
+}
+
+.empty-hint{ color: var(--text-faint); font-size: 13px; text-align:center; padding: 18px 0 6px; }
+
+/* ===================== 날짜 카드 (전례력) ===================== */
+.date-list{ display:flex; flex-direction:column; gap: 10px; }
+.date-card{
+  display:flex; align-items:stretch; gap: 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  position: relative;
+  overflow: hidden;
+}
+.date-card::before{
+  content:'';
+  position:absolute; left:0; top:0; bottom:0; width:4px;
+  background: var(--lit-color, var(--green));
+}
+.date-card .date-num{
+  font-family:'Noto Serif KR', serif;
+  font-size: 26px; font-weight: 700;
+  width: 56px; flex-shrink:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  line-height:1.1;
+  padding-left: 6px;
+}
+.date-card .date-num small{ font-size:11px; color:var(--text-faint); font-weight:400; font-family:'Pretendard'; }
+.date-card .date-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; justify-content:center;}
+.date-card .date-title-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.date-card .date-title{ font-size:14.5px; font-weight:600; }
+.date-card .liturgy-color-chip{
+  font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight:600;
+  border: 1px solid currentColor;
+}
+.date-card .date-meta{ font-size:12px; color:var(--text-faint); }
+.date-card .date-edit-fields{ display:none; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.date-card.editing .date-edit-fields{ display:flex; }
+.date-card.editing .date-title-row{ display:none; }
+.date-card .date-actions{ display:flex; flex-direction:column; gap:6px; justify-content:center; flex-shrink:0; }
+.icon-btn{
+  border:1px solid var(--line); background:var(--panel); color:var(--text-faint);
+  width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:13px;
+  display:flex; align-items:center; justify-content:center;
+}
+.icon-btn:hover{ color: var(--text); border-color:#353B47; }
+.icon-btn.danger:hover{ color: var(--danger); border-color: var(--danger); }
+
+/* ===================== 봉사자 표 ===================== */
+.table-wrap{ overflow-x:auto; }
+.people-table{ width:100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
+.people-table th{
+  text-align:left; color: var(--text-faint); font-weight:500; font-size:12px;
+  padding: 8px 8px; border-bottom: 1px solid var(--line);
+  white-space:nowrap;
+}
+.people-table td{ padding: 7px 8px; border-bottom: 1px solid var(--line-soft); vertical-align:middle; }
+.people-table input[type="text"]{ width: 100%; min-width: 110px; padding:6px 8px; font-size:13px; }
+.people-table input[type="checkbox"]{ width:18px; height:18px; accent-color: var(--accent); cursor:pointer; }
+.people-table td.chk{ text-align:center; }
+
+/* ===================== 투표 결과 ===================== */
+.vote-result-list{ display:flex; flex-direction:column; gap:10px; }
+.vote-result-day{
+  border:1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px;
+  background: var(--panel-2);
+}
+.vote-result-day-head{ font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-dim); }
+.vote-name-chip{
+  display:inline-flex; align-items:center; gap:6px;
+  background: var(--panel); border:1px solid var(--line);
+  padding: 4px 10px; border-radius: 20px; font-size: 12.5px;
+  margin: 2px 4px 2px 0;
+}
+.vote-name-chip.unmapped{ border-color: var(--danger); color: var(--danger); }
+.vote-name-chip .mini-link{
+  font-size:11px; color: var(--accent); cursor:pointer; text-decoration:underline;
+  background:none; border:none; padding:0; font-family:inherit;
+}
+
+/* ===================== 배정 보드 ===================== */
+.assign-board{ display:flex; flex-direction:column; gap: 14px; }
+.assign-card{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.assign-card-head{
+  display:flex; align-items:center; gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.assign-card-head .lit-chip{
+  width:8px; height:8px; border-radius:50%; flex-shrink:0;
+  background: var(--lit-color, var(--green));
+}
+.assign-card-head .ac-date{ font-weight:600; font-size:14.5px; font-family:'Noto Serif KR',serif; }
+.assign-card-head .ac-title{ font-size:12.5px; color: var(--text-faint); }
+.assign-slots{
+  display:grid; grid-template-columns: repeat(5, 1fr);
+  gap: 1px; background: var(--line);
+}
+@media (max-width: 720px){
+  .assign-slots{ grid-template-columns: repeat(2,1fr); }
+}
+.assign-slot{
+  background: var(--panel); padding: 10px 12px;
+  display:flex; flex-direction:column; gap:6px;
+}
+.assign-slot .slot-label{ font-size:11px; color: var(--text-faint); font-weight:600; letter-spacing:0.3px;}
+.assign-slot select{
+  width:100%; padding: 7px 8px; font-size: 13px;
+  background: var(--panel-2);
+}
+.assign-slot select.empty-warn{ border-color: var(--danger); }
+
+/* ===================== 공지 미리보기 ===================== */
+.notice-preview{
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  font-family: 'Pretendard', monospace;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* ===================== 토스트 ===================== */
+.toast{
+  position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: #20242C; border: 1px solid var(--line);
+  color: var(--text); padding: 11px 20px; border-radius: 30px;
+  font-size: 13.5px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  opacity: 0; pointer-events:none; transition: all 0.25s ease;
+  z-index: 100;
+}
+.toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+/* ===================== 반응형 ===================== */
+@media (max-width: 600px){
+  .topbar-inner{ padding: 12px 14px 0; }
+  .content{ padding: 16px 12px 70px; }
+  .date-card{ flex-wrap:wrap; }
+  .controls-card{ flex-direction:column; align-items:stretch; }
+  .controls-card .btn{ width:100%; }
+  .field{ width:100%; }
+}
+
+</style>
 </head>
 <body>
 
@@ -196,10 +531,1261 @@
   <div class="toast" id="toast"></div>
 </div>
 
-<script src="data.js"></script>
-<script src="liturgy.js"></script>
-<script src="parser.js"></script>
-<script src="assign.js"></script>
-<script src="app.js"></script>
+<script>
+// ============================================================
+// data.js — localStorage 기반 데이터 저장소
+// ============================================================
+
+const STORAGE_KEYS = {
+  PEOPLE: 'msched_people_v1',
+  DATES: 'msched_dates_v1',
+  ASSIGNMENTS: 'msched_assignments_v1',
+  PRESETS: 'msched_presets_v1',
+  NOTICE_FOOTER: 'msched_notice_footer_v1',
+  LAST_VOTE_RAW: 'msched_last_vote_raw_v1',
+};
+
+const POSITIONS = [
+  { key: 'narration', label: '해설' },
+  { key: 'reading1', label: '독서1' },
+  { key: 'reading2', label: '독서2' },
+  { key: 'acolyte_big', label: '대복사' },
+  { key: 'acolyte_small', label: '소복사' },
+];
+
+const NOTICE_POSITION_LABELS = {
+  narration: '해설',
+  reading1: '제1독서',
+  reading2: '제2독서',
+  acolyte_big: '대복사',
+  acolyte_small: '소복사',
+};
+
+const DEFAULT_FOOTER = `🔔 봉사일정 관련 변동 발생 시 대체자와 협의 후 단장(부재시 부단장)에게 알리기
+🔔 모든 봉사자는 미사 30분 전 도착 및 준비
+🔔 복사는 무늬 없는 흰색(베이지/아이보리 등 연한 색 가능) 상하의 착용
+🔔 미사 15분 전, 소복사는 제대초 켜기
+🔔 봉헌성가 중 제대 앞 봉헌바구니 정리를 위해 복사가 이동할 때, 소복사-대복사 순으로 내려오기
+(이전처럼 소복사가 제대를 빙 둘러가지 않음)
+🔔 대복사는 영성체 예식 때 수녀님 따라 이동
+대성전 가운데 문 ➡️ 5층(수녀님 기다리기) ➡️ 대성전 좌측 문 ➡️ 대성전 좌측 통로를 통해 제대 앞`;
+
+const Store = {
+  // ---------- 공통 ----------
+  _get(key, fallback){
+    try{
+      const raw = localStorage.getItem(key);
+      if(raw === null) return fallback;
+      return JSON.parse(raw);
+    }catch(e){
+      console.error('Store read error', key, e);
+      return fallback;
+    }
+  },
+  _set(key, value){
+    try{
+      localStorage.setItem(key, JSON.stringify(value));
+    }catch(e){
+      console.error('Store write error', key, e);
+    }
+  },
+
+  // ---------- 봉사자 ----------
+  getPeople(){ return this._get(STORAGE_KEYS.PEOPLE, []); },
+  savePeople(list){ this._set(STORAGE_KEYS.PEOPLE, list); },
+
+  addPerson(person){
+    const list = this.getPeople();
+    list.push(person);
+    this.savePeople(list);
+    return person;
+  },
+  updatePerson(id, patch){
+    const list = this.getPeople();
+    const idx = list.findIndex(p => p.id === id);
+    if(idx >= 0){
+      list[idx] = { ...list[idx], ...patch };
+      this.savePeople(list);
+    }
+  },
+  removePerson(id){
+    const list = this.getPeople().filter(p => p.id !== id);
+    this.savePeople(list);
+  },
+  findPersonByVoteName(voteName){
+    const list = this.getPeople();
+    return list.find(p => p.voteName.trim() === voteName.trim());
+  },
+
+  // ---------- 날짜(전례력) ----------
+  getDates(){ return this._get(STORAGE_KEYS.DATES, []); },
+  saveDates(list){ this._set(STORAGE_KEYS.DATES, list); },
+
+  // ---------- 투표 가능자 매핑 (날짜 id -> [voteName,...]) ----------
+  getDateAvailability(){ return this._get('msched_date_avail_v1', {}); },
+  saveDateAvailability(map){ this._set('msched_date_avail_v1', map); },
+
+  // ---------- 배정 결과 ----------
+  getAssignments(){ return this._get(STORAGE_KEYS.ASSIGNMENTS, {}); },
+  saveAssignments(map){ this._set(STORAGE_KEYS.ASSIGNMENTS, map); },
+
+  // ---------- 프리셋 ----------
+  getPresets(){ return this._get(STORAGE_KEYS.PRESETS, []); },
+  savePresets(list){ this._set(STORAGE_KEYS.PRESETS, list); },
+
+  // ---------- 안내 문구(현재) ----------
+  getNoticeFooter(){ return this._get(STORAGE_KEYS.NOTICE_FOOTER, DEFAULT_FOOTER); },
+  saveNoticeFooter(text){ this._set(STORAGE_KEYS.NOTICE_FOOTER, text); },
+
+  // ---------- 마지막 투표 원문 ----------
+  getLastVoteRaw(){ return this._get(STORAGE_KEYS.LAST_VOTE_RAW, ''); },
+  saveLastVoteRaw(text){ this._set(STORAGE_KEYS.LAST_VOTE_RAW, text); },
+};
+
+function uid(prefix){
+  return (prefix || 'id') + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+}
+
+;
+// ============================================================
+// liturgy.js — 가톨릭굿뉴스 매일미사 월력에서 주일/의무대축일 추출
+// VERSION: step2-domparser-v2
+// ============================================================
+const LITURGY_JS_VERSION = 'step2-domparser-v2';
+
+// 한국 가톨릭 의무축일(고정) — 자동 추정 시 우선 후보로 표시
+// 매년 거의 동일하나 사목력 조정이 있을 수 있어 "추천 표시"로만 사용하고
+// 최종 확정은 사용자가 체크하도록 한다.
+const HOLY_DAYS_OF_OBLIGATION_HINTS = [
+  { month: 1, day: 1, name: '천주의 성모 마리아 대축일' },
+  { month: 8, day: 15, name: '성모 승천 대축일' },
+  { month: 11, day: 1, name: '모든 성인 대축일' },
+  { month: 12, day: 25, name: '주님 성탄 대축일' },
+];
+
+const LITURGY_COLOR_MAP = {
+  '녹': { code: 'green', hex: '#3F7D58', label: '녹색' },
+  '백': { code: 'white', hex: '#C7C2B4', label: '백색' },
+  '홍': { code: 'red', hex: '#9B3B3B', label: '홍색' },
+  '자': { code: 'purple', hex: '#6B5294', label: '자색' },
+  '흑': { code: 'black', hex: '#3A3A3A', label: '흑색' },
+};
+
+function detectLiturgyColor(text){
+  const m = text.match(/\(([녹백홍자흑])\)/);
+  if(m) return LITURGY_COLOR_MAP[m[1]];
+  return { code: 'green', hex: '#3F7D58', label: '미상' };
+}
+
+/**
+ * 가톨릭굿뉴스 매일미사 월력 HTML을 DOMParser로 파싱한다.
+ * 정규식으로 HTML 구조를 추정하지 않고, 실제 DOM을 순회하여
+ * "21일(일)" 같은 날짜 패턴을 가진 요소를 찾아 그 안의 링크 텍스트를 추출한다.
+ * 이 방식은 사이트의 구체적인 class/id 마크업이 바뀌어도, 날짜 텍스트 패턴이
+ * 유지되는 한 계속 동작하도록 설계되었다.
+ */
+function parseGoodNewsHtml(html, year, month){
+  const results = [];
+  const dateLineRegex = /^(\d{1,2})일\(([월화수목금토일])\)/;
+
+  let doc;
+  try{
+    const parser = new DOMParser();
+    doc = parser.parseFromString(html, 'text/html');
+  }catch(e){
+    logFetchDebug({ step: 'dom-parse', status: 'failed', error: e.message });
+    return results;
+  }
+
+  // 날짜 텍스트 패턴("21일(일)...")을 포함하는 모든 요소를 후보로 수집.
+  // 보통 <li> 단위로 한 줄씩 들어있을 가능성이 높지만, 혹시 다른 태그(div, p 등)일 수도
+  // 있으므로 li/div/p/span 전체를 후보로 넓게 잡고 중복(부모-자식 모두 매칭)은 아래에서 정리한다.
+  const candidateTags = ['li', 'div', 'p', 'span', 'dd', 'td'];
+  const candidates = [];
+  candidateTags.forEach(tag => {
+    doc.querySelectorAll(tag).forEach(el => candidates.push(el));
+  });
+
+  logFetchDebug({ step: 'dom-parse', status: 'candidates-found', count: candidates.length });
+
+  // 같은 날짜 줄이 부모/자식 요소 양쪽에서 매칭되는 중복을 막기 위해,
+  // "이 요소의 직계 텍스트(자식 요소 제외)가 날짜 패턴으로 시작하는 것"만 인정한다.
+  const matchedDays = new Map(); // day -> {weekday, links}
+
+  candidates.forEach(el => {
+    // 1차: 이 요소의 가장 앞쪽 텍스트 노드만 확인 (자식 요소의 텍스트까지 합쳐진 el.textContent 전체를 쓰면
+    // 상위 요소에서 같은 매칭이 중복 발생하므로, 첫 텍스트 노드 기준으로 좁힌다)
+    let firstText = '';
+    for(const node of el.childNodes){
+      if(node.nodeType === 3){ // TEXT_NODE
+        firstText += node.textContent;
+      }else{
+        break; // 첫 비텍스트 노드(보통 <a>) 만나면 중단
+      }
+    }
+    firstText = firstText.trim();
+    let m = firstText.match(dateLineRegex);
+
+    // 2차: 1차에서 못 찾았다면, 날짜 텍스트가 <span> 등 별도 요소로 감싸진 경우를 대비해
+    // 이 요소 바로 안의 첫 자식 요소(엘리먼트)의 텍스트도 확인한다.
+    // 단, el.textContent 전체(모든 자손 포함)를 그대로 쓰면 부모 요소에서도 매칭되어
+    // 중복이 발생하므로, "첫 자식 요소 하나"의 textContent까지만 확인하는 것으로 범위를 한정한다.
+    if(!m){
+      const firstElementChild = el.firstElementChild;
+      if(firstElementChild){
+        const combined = (firstElementChild.textContent || '').trim();
+        const mm = combined.match(dateLineRegex);
+        if(mm) m = mm;
+      }
+    }
+
+    if(!m) return;
+
+    const day = parseInt(m[1], 10);
+    const weekdayChar = m[2];
+
+    // 이미 더 바깥쪽(부모) 요소에서 같은 day가 잡혔다면 더 안쪽 요소가 보통 더 정확하므로 덮어쓰되,
+    // 같은 day에 대해 링크 개수가 더 적은(즉 더 좁은 범위) 쪽을 우선한다.
+    const linkEls = el.querySelectorAll('a');
+    const linkTexts = Array.from(linkEls).map(a => a.textContent.trim()).filter(Boolean);
+
+    if(linkTexts.length === 0) return; // 링크가 없는 요소는 날짜 헤더가 아닌 것으로 판단
+
+    const existing = matchedDays.get(day);
+    if(!existing || linkTexts.length < existing.links.length){
+      matchedDays.set(day, { weekday: weekdayChar, links: linkTexts });
+    }
+  });
+
+  logFetchDebug({ step: 'dom-parse', status: 'days-matched', count: matchedDays.size, days: Array.from(matchedDays.keys()) });
+
+  matchedDays.forEach((info, day) => {
+    const { weekday: weekdayChar, links } = info;
+    const isSunday = weekdayChar === '일';
+
+    // 한국어 항목만(한글이 포함된 것) 선택
+    const koreanItems = links.filter(t => /[가-힣]/.test(t));
+    if(koreanItems.length === 0) return;
+
+    // 주일 + 대축일 후보만 추림
+    let candidatesText = koreanItems.filter(t => t.includes('주일') || t.includes('대축일'));
+
+    // 일요일인데도 "주일"/"대축일" 텍스트가 없는 경우가 있다 — 신심 미사 명칭이
+    // 정식 주일명보다 먼저 표시되는 경우(예: "한국 성직자들의 수호자 ... - 신심 미사")가
+    // 실제로 확인되었기 때문에, 이런 날을 통째로 누락시키지 않도록 일요일이면
+    // 첫 번째 한국어 항목을 그대로 후보로 채택한다(전야미사 텍스트만 아니면).
+    if(candidatesText.length === 0 && isSunday){
+      candidatesText = koreanItems.filter(t => !t.includes('전야'));
+    }
+    if(candidatesText.length === 0) return;
+
+    // 전야미사 등은 제외
+    const finalCandidates = candidatesText.filter(t => !t.includes('전야'));
+    if(finalCandidates.length === 0) return;
+
+    // 우선순위: 대축일 > 주일 (같은 날 여러 항목이면 대축일을 메인으로)
+    finalCandidates.sort((a,b) => {
+      const aMain = a.includes('대축일') ? 0 : 1;
+      const bMain = b.includes('대축일') ? 0 : 1;
+      return aMain - bMain;
+    });
+
+    const mainText = finalCandidates[0];
+    const color = detectLiturgyColor(mainText);
+    const cleanTitle = mainText.replace(/^\([가-힣]\)/, '').trim();
+    const isHolyDay = cleanTitle.includes('대축일');
+
+    results.push({
+      id: uid('d'),
+      year, month, day,
+      weekday: weekdayChar,
+      title: cleanTitle,
+      colorCode: color.code,
+      colorHex: color.hex,
+      isSunday,
+      isHolyDay,
+      source: 'auto',
+      include: isSunday || isHolyDay,
+    });
+  });
+
+  results.sort((a, b) => a.day - b.day);
+  return results;
+}
+
+// 진단 로그 — 각 단계의 시도/결과를 기록해 화면에서 확인 가능하게 함
+function resetFetchDebugLog(){
+  window.__fetchDebugLog = [];
+}
+function logFetchDebug(entry){
+  if(!window.__fetchDebugLog) window.__fetchDebugLog = [];
+  window.__fetchDebugLog.push({ time: new Date().toISOString(), ...entry });
+}
+
+// CORS 우회용 fetch — 1차로 직접 시도, 실패 시 복수 프록시를 순서대로 재시도
+async function fetchWithFallback(url){
+  // ---- 1단계: 직접 fetch ----
+  try{
+    logFetchDebug({ step: 'direct', status: 'trying', url });
+    const res = await fetch(url, { mode: 'cors' });
+    if(res.ok){
+      const text = await res.text();
+      logFetchDebug({ step: 'direct', status: 'success', httpStatus: res.status, length: text.length, preview: text.slice(0, 500) });
+      return text;
+    }
+    logFetchDebug({ step: 'direct', status: 'http-error', httpStatus: res.status });
+    throw new Error('status ' + res.status);
+  }catch(e){
+    logFetchDebug({ step: 'direct', status: 'failed', error: e.message });
+  }
+
+  // ---- 2단계: 프록시들을 순서대로 시도 ----
+  const proxies = [
+    { name: 'corsproxy.io', build: (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u), unwrap: null },
+    { name: 'allorigins.win(raw)', build: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u), unwrap: null },
+    { name: 'allorigins.win(get/json)', build: (u) => 'https://api.allorigins.win/get?url=' + encodeURIComponent(u), unwrap: (text) => {
+        try{ return JSON.parse(text).contents; }catch(e){ return null; }
+      }
+    },
+  ];
+
+  for(const proxy of proxies){
+    const proxyUrl = proxy.build(url);
+    try{
+      logFetchDebug({ step: proxy.name, status: 'trying', url: proxyUrl });
+      const res2 = await fetch(proxyUrl);
+      if(!res2.ok){
+        logFetchDebug({ step: proxy.name, status: 'http-error', httpStatus: res2.status });
+        continue;
+      }
+      let text2 = await res2.text();
+      logFetchDebug({ step: proxy.name, status: 'response-received', httpStatus: res2.status, length: text2.length, preview: text2.slice(0, 500) });
+
+      if(proxy.unwrap){
+        const unwrapped = proxy.unwrap(text2);
+        if(unwrapped === null){
+          logFetchDebug({ step: proxy.name, status: 'unwrap-failed' });
+          continue;
+        }
+        text2 = unwrapped;
+        logFetchDebug({ step: proxy.name, status: 'unwrapped', length: text2.length, preview: text2.slice(0, 500) });
+      }
+
+      // 응답이 실제로 우리가 찾는 패턴(요일 괄호 포함 날짜 줄)을 담고 있는지 최소 확인
+      if(!/\d{1,2}일\([월화수목금토일]\)/.test(text2)){
+        logFetchDebug({ step: proxy.name, status: 'pattern-not-found' });
+        continue;
+      }
+
+      logFetchDebug({ step: proxy.name, status: 'success' });
+      return text2;
+    }catch(e){
+      logFetchDebug({ step: proxy.name, status: 'failed', error: e.message });
+    }
+  }
+
+  logFetchDebug({ step: 'all', status: 'all-failed' });
+  throw new Error('직접 요청과 모든 프록시가 실패했습니다.');
+}
+
+/**
+ * 가져온 본문이 실제로 요청한 연/월의 데이터인지 검증한다.
+ * 이 사이트는 서버 세션 상태에 따라 간헐적으로 직전에 조회했던 다른 달/일 페이지를
+ * 반환하는 경우가 확인되었기 때문에, 결과를 그대로 신뢰하지 않고 자체 검증한다.
+ * 검증 방법: 파싱된 날짜들의 요일이 실제 해당 연/월/일의 요일과 일치하는지 확인.
+ */
+function verifyLiturgyResult(parsed, year, month){
+  if(parsed.length === 0) return { valid: false, reason: 'empty' };
+
+  const weekdayMap = ['일','월','화','수','목','금','토'];
+  let mismatchCount = 0;
+
+  parsed.forEach(item => {
+    const actualWeekday = weekdayMap[new Date(year, month - 1, item.day).getDay()];
+    if(actualWeekday !== item.weekday) mismatchCount++;
+  });
+
+  // 절반 이상 요일이 안 맞으면 다른 달/페이지 데이터가 섞여온 것으로 판단
+  if(mismatchCount > parsed.length / 2){
+    return { valid: false, reason: 'weekday-mismatch' };
+  }
+  return { valid: true };
+}
+
+async function fetchLiturgyMonth(year, month){
+  resetFetchDebugLog();
+  logFetchDebug({ step: 'version-check', status: 'ok', version: LITURGY_JS_VERSION });
+  const mm = String(month).padStart(2, '0');
+  const targetDate = `${year}-${mm}-01`;
+  const url = `https://maria.catholic.or.kr/mi_pr/missa/missa.asp?schcode=&mode=month&goMonth=${targetDate}&missatype=DA`;
+
+  const html = await fetchWithFallback(url);
+  logFetchDebug({ step: 'html-received', status: 'ok', length: html.length });
+
+  const parsed = parseGoodNewsHtml(html, year, month);
+  logFetchDebug({ step: 'parse', status: 'done', parsedCount: parsed.length, parsedSample: parsed.slice(0,3) });
+
+  // 이 사이트는 서버 세션 상태에 따라 요청한 달과 다른 데이터를 반환하는 경우가
+  // 있어, 받은 데이터가 실제로 요청한 연/월과 일치하는지 자체 검증한다.
+  const verification = verifyLiturgyResult(parsed, year, month);
+  logFetchDebug({ step: 'verify', status: verification.valid ? 'valid' : 'invalid', reason: verification.reason });
+  if(!verification.valid){
+    const err = new Error('사이트에서 요청한 월과 다른 데이터를 반환했어요. 새로고침 후 다시 시도해주세요.');
+    err.code = 'MONTH_MISMATCH';
+    throw err;
+  }
+
+  return parsed;
+}
+
+;
+// ============================================================
+// parser.js — 카카오톡 투표 "항목별" 복사 텍스트 파싱
+// ============================================================
+
+// 날짜 줄 패턴: "2026년 7월 5일 일 :1명" / "2026년 7월 12일 일: 3명" 등
+// 콜론 앞뒤 공백, "일" 뒤 공백 유무가 들쑤셔도 매칭되도록 유연하게 작성
+const DATE_LINE_REGEX = /^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*([월화수목금토일])\s*:\s*(\d+)\s*명\s*$/;
+
+/**
+ * 카카오톡 투표 항목별 복사 텍스트를 파싱한다.
+ * 반환: [{ year, month, day, weekday, count, names: [voteName, ...] }, ...]
+ */
+function parseKakaoVoteText(raw){
+  const lines = raw.split('\n').map(l => l.trim());
+  const days = [];
+  let current = null;
+
+  for(const line of lines){
+    if(line === '') continue;
+
+    const m = line.match(DATE_LINE_REGEX);
+    if(m){
+      if(current) days.push(current);
+      current = {
+        year: parseInt(m[1], 10),
+        month: parseInt(m[2], 10),
+        day: parseInt(m[3], 10),
+        weekday: m[4],
+        count: parseInt(m[5], 10),
+        names: [],
+      };
+      continue;
+    }
+
+    // "N월 봉사 가능 일정 확인" 같은 제목 줄은 무시
+    if(/봉사\s*가능\s*일정\s*확인/.test(line)) continue;
+
+    // 날짜 줄이 아니고, 현재 진행 중인 날짜 그룹이 있다면 이름으로 처리
+    if(current){
+      current.names.push(line);
+    }
+  }
+  if(current) days.push(current);
+
+  return days;
+}
+
+/**
+ * 파싱된 투표 결과를 봉사자 매핑 테이블과 대조하여
+ * 매핑된 이름 / 매핑 안 된 이름을 구분해 리턴
+ */
+function reconcileVoteWithPeople(parsedDays, people){
+  return parsedDays.map(day => {
+    const resolved = day.names.map(name => {
+      const person = people.find(p => p.voteName.trim() === name.trim());
+      return {
+        voteName: name,
+        person: person || null,
+        mapped: !!person,
+      };
+    });
+    return { ...day, resolved };
+  });
+}
+
+;
+// ============================================================
+// assign.js — 자동 배정 알고리즘
+//
+// 규칙:
+// 1) "가능하다고 투표한 일자 수"가 적은 사람부터 우선 배치 대상으로 삼는다.
+//    (단, 적어도 하나의 날짜에는 투표한 사람만 대상)
+// 2) 각 사람은 자신이 가능한 포지션 중에서만 배정될 수 있다.
+// 3) 같은 사람이 "연속된 날짜"에 "같은 포지션"으로 배정되지 않도록 한다.
+// 4) 한 사람이 같은 날 두 포지션에 중복 배정되지 않는다.
+// 5) 가능일자 적은 사람 우선 배치 후, 남은 슬롯은 나머지 사람들로 채운다.
+// ============================================================
+
+/**
+ * @param {Array} dates - 배정 대상 날짜 목록 (시간순 정렬됨), 각 항목에 id, year/month/day 포함
+ * @param {Object} availability - { dateId: [voteName, ...] }
+ * @param {Array} people - [{ id, voteName, noticeName, positions: {narration:true,...} }]
+ * @returns {Object} assignments - { dateId: { narration: personId|null, reading1: ..., ... } }
+ */
+function autoAssign(dates, availability, people){
+  const sortedDates = [...dates].sort((a,b) => {
+    return new Date(a.year, a.month-1, a.day) - new Date(b.year, b.month-1, b.day);
+  });
+
+  // 사람별 가능 날짜 수 계산 (투표한 날짜 기준)
+  const peopleById = {};
+  people.forEach(p => peopleById[p.id] = p);
+
+  function resolvePersonIdsForDate(dateId){
+    const names = availability[dateId] || [];
+    const ids = [];
+    names.forEach(name => {
+      const person = people.find(p => p.voteName.trim() === name.trim());
+      if(person) ids.push(person.id);
+    });
+    return ids;
+  }
+
+  // 각 사람의 가능 일자 수
+  const availCountByPerson = {};
+  people.forEach(p => availCountByPerson[p.id] = 0);
+  sortedDates.forEach(d => {
+    resolvePersonIdsForDate(d.id).forEach(pid => {
+      availCountByPerson[pid] = (availCountByPerson[pid] || 0) + 1;
+    });
+  });
+
+  // 적어도 하나의 날짜에는 투표한 사람만 대상
+  const eligiblePeopleIds = people
+    .filter(p => availCountByPerson[p.id] > 0)
+    .map(p => p.id)
+    .sort((a,b) => availCountByPerson[a] - availCountByPerson[b]); // 적은 사람 우선
+
+  // 결과 구조 초기화
+  const assignments = {};
+  sortedDates.forEach(d => { assignments[d.id] = {}; POSITIONS.forEach(pos => assignments[d.id][pos.key] = null); });
+
+  // 마지막으로 각 사람이 배정된 (날짜 인덱스, 포지션) 기록 — 연속 동일 포지션 방지용
+  const lastAssignedPosition = {}; // personId -> { dateIndex, positionKey }
+  // 이번 라운드에서 각 사람이 이미 배정된 날짜(같은 날 중복 방지)
+  const assignedDateOfPerson = {}; // personId -> Set(dateId)
+  people.forEach(p => assignedDateOfPerson[p.id] = new Set());
+
+  // 전체 배정 횟수(공정성 보조 지표) — 너무 한 사람에게 몰리지 않도록
+  const totalAssignedCount = {};
+  people.forEach(p => totalAssignedCount[p.id] = 0);
+
+  function canAssign(personId, dateIndex, positionKey, dateId){
+    const person = peopleById[personId];
+    if(!person) return false;
+    if(!person.positions || !person.positions[positionKey]) return false; // 가능 포지션 아님
+    if(assignedDateOfPerson[personId].has(dateId)) return false; // 같은 날 중복 금지
+
+    // 연속 날짜에서 동일 포지션 금지: 바로 이전 배정 대상 날짜(인덱스-1)에서
+    // 같은 사람이 같은 포지션이었는지 체크
+    const last = lastAssignedPosition[personId];
+    if(last && last.dateIndex === dateIndex - 1 && last.positionKey === positionKey){
+      return false;
+    }
+    return true;
+  }
+
+  function doAssign(personId, dateIndex, positionKey, dateId){
+    assignments[dateId][positionKey] = personId;
+    assignedDateOfPerson[personId].add(dateId);
+    lastAssignedPosition[personId] = { dateIndex, positionKey };
+    totalAssignedCount[personId] = (totalAssignedCount[personId] || 0) + 1;
+  }
+
+  // ---------- 1단계: 가능일자 적은 사람부터 우선 배치 ----------
+  // 각 사람에 대해, 자신이 가능한 날짜들을 순회하며 가능한 포지션 슬롯에 배치 시도
+  eligiblePeopleIds.forEach(personId => {
+    sortedDates.forEach((d, dateIndex) => {
+      const availableIds = resolvePersonIdsForDate(d.id);
+      if(!availableIds.includes(personId)) return;
+      if(assignedDateOfPerson[personId].has(d.id)) return; // 이미 이 날 배정됨
+
+      // 이 사람이 가능한 포지션 중 비어있는 것을 찾는다 (포지션 순서대로)
+      for(const pos of POSITIONS){
+        if(assignments[d.id][pos.key] !== null) continue; // 이미 채워짐
+        if(canAssign(personId, dateIndex, pos.key, d.id)){
+          doAssign(personId, dateIndex, pos.key, d.id);
+          break;
+        }
+      }
+    });
+  });
+
+  // ---------- 2단계: 남은 빈 슬롯을 나머지 가능 인원으로 채움 ----------
+  // 빈 슬롯이 있는 날짜를 순회하며, 그 날 가능한 사람 중 아직 배정 안 된 사람을
+  // "총 배정 횟수가 적은 사람" 우선으로 배치
+  sortedDates.forEach((d, dateIndex) => {
+    for(const pos of POSITIONS){
+      if(assignments[d.id][pos.key] !== null) continue;
+
+      const availableIds = resolvePersonIdsForDate(d.id)
+        .filter(pid => !assignedDateOfPerson[pid].has(d.id))
+        .filter(pid => canAssign(pid, dateIndex, pos.key, d.id))
+        .sort((a,b) => (totalAssignedCount[a]||0) - (totalAssignedCount[b]||0));
+
+      if(availableIds.length > 0){
+        doAssign(availableIds[0], dateIndex, pos.key, d.id);
+      }
+    }
+  });
+
+  return assignments;
+}
+
+;
+// ============================================================
+// app.js — 메인 앱 로직
+// ============================================================
+
+let state = {
+  dates: Store.getDates(),
+  people: Store.getPeople(),
+  availability: Store.getDateAvailability(),
+  assignments: Store.getAssignments(),
+};
+
+function toast(msg, isErr){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.toggle('show', true);
+  el.style.borderColor = isErr ? 'var(--danger)' : 'var(--line)';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ---------------------------------------------------------
+// 탭 전환
+// ---------------------------------------------------------
+function initTabs(){
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+      if(btn.dataset.tab === 'assign') renderAssignBoard();
+      if(btn.dataset.tab === 'notice') renderNoticePreview();
+      if(btn.dataset.tab === 'people') renderPeopleTable();
+    });
+  });
+}
+
+function updateMonthLabel(){
+  const el = document.getElementById('monthLabel');
+  if(state.dates.length === 0){ el.textContent = '월을 선택하세요'; return; }
+  const { year, month } = state.dates[0];
+  el.textContent = `${year}년 ${month}월 봉사 일정`;
+}
+
+// ---------------------------------------------------------
+// 1. 전례력 탭
+// ---------------------------------------------------------
+function renderDateList(){
+  const container = document.getElementById('dateList');
+  container.innerHTML = '';
+
+  if(state.dates.length === 0){
+    container.innerHTML = '<p class="empty-hint">아직 날짜가 없어요. 위에서 "자동으로 가져오기"를 눌러보세요.</p>';
+    return;
+  }
+
+  const sorted = [...state.dates].sort((a,b) => a.day - b.day);
+
+  sorted.forEach(d => {
+    const card = document.createElement('div');
+    card.className = 'date-card';
+    card.style.setProperty('--lit-color', colorHexFor(d.colorCode));
+    card.dataset.id = d.id;
+
+    const mm = String(d.month).padStart(2,'0');
+    const dd = String(d.day).padStart(2,'0');
+
+    card.innerHTML = `
+      <div class="date-num">${dd}<small>${mm}월 · ${d.weekday}</small></div>
+      <div class="date-info">
+        <div class="date-title-row">
+          <span class="date-title">${escapeHtml(d.title)}</span>
+          <span class="liturgy-color-chip" style="color:${colorHexFor(d.colorCode)}">${colorLabelFor(d.colorCode)}</span>
+          ${d.include ? '' : '<span class="liturgy-color-chip" style="color:var(--text-faint)">제외됨</span>'}
+        </div>
+        <div class="date-meta">${d.isHolyDay ? '의무대축일 후보' : (d.isSunday ? '주일' : '평일')} · ${d.source === 'auto' ? '자동 추출' : '직접 추가'}</div>
+        <div class="date-edit-fields">
+          <input type="text" class="edit-title" value="${escapeAttr(d.title)}" placeholder="전례 명칭">
+          <select class="edit-color">
+            ${Object.entries(LITURGY_COLOR_MAP).map(([k,v]) => `<option value="${v.code}" ${v.code===d.colorCode?'selected':''}>${v.label}</option>`).join('')}
+          </select>
+          <select class="edit-day">
+            ${Array.from({length:31},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===d.day?'selected':''}>${n}일</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="date-actions">
+        <button class="icon-btn edit-btn" title="수정">✎</button>
+        <button class="icon-btn toggle-btn" title="${d.include ? '배정 대상에서 제외' : '배정 대상에 포함'}">${d.include ? '✓' : '＋'}</button>
+        <button class="icon-btn danger del-btn" title="삭제">✕</button>
+      </div>
+    `;
+    container.appendChild(card);
+
+    card.querySelector('.edit-btn').addEventListener('click', () => {
+      const editing = card.classList.toggle('editing');
+      if(!editing){
+        // 저장
+        const title = card.querySelector('.edit-title').value.trim();
+        const colorCode = card.querySelector('.edit-color').value;
+        const day = parseInt(card.querySelector('.edit-day').value, 10);
+        const target = state.dates.find(x => x.id === d.id);
+        target.title = title || target.title;
+        target.colorCode = colorCode;
+        target.day = day;
+        target.source = 'manual-edit';
+        Store.saveDates(state.dates);
+        renderDateList();
+        updateMonthLabel();
+      }
+    });
+
+    card.querySelector('.toggle-btn').addEventListener('click', () => {
+      const target = state.dates.find(x => x.id === d.id);
+      target.include = !target.include;
+      Store.saveDates(state.dates);
+      renderDateList();
+    });
+
+    card.querySelector('.del-btn').addEventListener('click', () => {
+      if(!confirm('이 날짜를 삭제할까요?')) return;
+      state.dates = state.dates.filter(x => x.id !== d.id);
+      Store.saveDates(state.dates);
+      renderDateList();
+    });
+  });
+}
+
+function colorHexFor(code){
+  const entry = Object.values(LITURGY_COLOR_MAP).find(v => v.code === code);
+  return entry ? entry.hex : '#3F7D58';
+}
+function colorLabelFor(code){
+  const entry = Object.values(LITURGY_COLOR_MAP).find(v => v.code === code);
+  return entry ? entry.label : '녹색';
+}
+
+async function handleFetchLiturgy(){
+  const year = parseInt(document.getElementById('yearInput').value, 10);
+  const month = parseInt(document.getElementById('monthInput').value, 10);
+  const statusEl = document.getElementById('fetchStatus');
+  const btn = document.getElementById('fetchLiturgyBtn');
+  const debugBtn = document.getElementById('showDebugBtn');
+  const debugPanel = document.getElementById('debugPanel');
+
+  statusEl.textContent = '전례력을 불러오는 중...';
+  statusEl.className = 'status-line';
+  btn.disabled = true;
+  debugBtn.classList.add('hidden');
+  debugPanel.classList.add('hidden');
+
+  try{
+    const result = await fetchLiturgyMonth(year, month);
+    if(result.length === 0){
+      statusEl.textContent = '해당 월에서 주일/대축일을 찾지 못했어요. 직접 추가해주세요.';
+      statusEl.className = 'status-line err';
+    }else{
+      // 같은 연/월 기존 자동 데이터는 교체, 수동 추가분은 유지
+      state.dates = state.dates.filter(d => !(d.year === year && d.month === month && d.source === 'auto'));
+      state.dates.push(...result);
+      Store.saveDates(state.dates);
+      statusEl.textContent = `${result.length}개 날짜를 가져왔어요. 의무대축일 후보는 직접 확인 후 포함 여부를 정해주세요.`;
+      statusEl.className = 'status-line ok';
+      renderDateList();
+      updateMonthLabel();
+    }
+  }catch(e){
+    console.error(e);
+    if(e.code === 'MONTH_MISMATCH'){
+      statusEl.textContent = e.message + ' (이 사이트는 가끔 직전에 조회한 다른 달 데이터를 반환할 수 있어요. 잠시 후 다시 시도해보세요.)';
+    }else{
+      statusEl.textContent = '불러오기에 실패했어요(네트워크 또는 차단). 직접 추가 기능으로 입력해주세요.';
+    }
+    statusEl.className = 'status-line err';
+  }finally{
+    btn.disabled = false;
+    // 진단 로그가 있으면 버튼 노출 (성공이든 실패든 항상 확인 가능하게)
+    if(window.__fetchDebugLog && window.__fetchDebugLog.length > 0){
+      debugBtn.classList.remove('hidden');
+    }
+  }
+}
+
+function renderDebugPanel(){
+  const debugPanel = document.getElementById('debugPanel');
+  const log = window.__fetchDebugLog || [];
+  if(log.length === 0){
+    debugPanel.textContent = '진단 로그가 없어요.';
+  }else{
+    const versionLine = `[liturgy.js 버전: ${typeof LITURGY_JS_VERSION !== 'undefined' ? LITURGY_JS_VERSION : '(버전 정보 없음 - 캐시된 옛 파일일 가능성)'}]\n\n`;
+    debugPanel.textContent = versionLine + log.map((entry, i) => {
+      const lines = [`[${i+1}] step=${entry.step} status=${entry.status}`];
+      Object.keys(entry).forEach(k => {
+        if(['step','status','time'].includes(k)) return;
+        let val = entry[k];
+        if(typeof val === 'object') val = JSON.stringify(val);
+        lines.push(`    ${k}: ${val}`);
+      });
+      return lines.join('\n');
+    }).join('\n\n');
+  }
+  debugPanel.classList.toggle('hidden');
+}
+
+function handleAddDateManually(){
+  const year = parseInt(document.getElementById('yearInput').value, 10);
+  const month = parseInt(document.getElementById('monthInput').value, 10);
+  const day = prompt('날짜(일)를 입력하세요. 예: 5');
+  if(!day) return;
+  const dayNum = parseInt(day, 10);
+  if(isNaN(dayNum) || dayNum < 1 || dayNum > 31){ toast('올바른 날짜를 입력해주세요.', true); return; }
+
+  const weekdayChar = ['일','월','화','수','목','금','토'][new Date(year, month-1, dayNum).getDay()];
+  const titleInput = prompt('전례 명칭을 입력하세요. 예: 연중 제12주일');
+  const title = titleInput || '미정';
+
+  const newDate = {
+    id: uid('d'),
+    year, month, day: dayNum,
+    weekday: weekdayChar,
+    title,
+    colorCode: 'green',
+    colorHex: '#3F7D58',
+    isSunday: weekdayChar === '일',
+    isHolyDay: title.includes('대축일'),
+    source: 'manual',
+    include: true,
+  };
+  state.dates.push(newDate);
+  Store.saveDates(state.dates);
+  renderDateList();
+  updateMonthLabel();
+  toast('날짜를 추가했어요.');
+}
+
+// ---------------------------------------------------------
+// 2. 봉사자 탭
+// ---------------------------------------------------------
+function renderPeopleTable(){
+  const tbody = document.getElementById('peopleTableBody');
+  const emptyHint = document.getElementById('peopleEmptyHint');
+  tbody.innerHTML = '';
+
+  if(state.people.length === 0){
+    emptyHint.style.display = 'block';
+    return;
+  }
+  emptyHint.style.display = 'none';
+
+  state.people.forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" class="f-voteName" value="${escapeAttr(p.voteName)}"></td>
+      <td><input type="text" class="f-noticeName" value="${escapeAttr(p.noticeName)}" placeholder="이름 세례명"></td>
+      ${POSITIONS.map(pos => `<td class="chk"><input type="checkbox" class="f-pos" data-pos="${pos.key}" ${p.positions[pos.key] ? 'checked' : ''}></td>`).join('')}
+      <td><button class="icon-btn danger del-person-btn">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+
+    tr.querySelector('.f-voteName').addEventListener('change', e => {
+      Store.updatePerson(p.id, { voteName: e.target.value.trim() });
+      state.people = Store.getPeople();
+    });
+    tr.querySelector('.f-noticeName').addEventListener('change', e => {
+      Store.updatePerson(p.id, { noticeName: e.target.value.trim() });
+      state.people = Store.getPeople();
+    });
+    tr.querySelectorAll('.f-pos').forEach(chk => {
+      chk.addEventListener('change', () => {
+        const positions = { ...p.positions, [chk.dataset.pos]: chk.checked };
+        Store.updatePerson(p.id, { positions });
+        state.people = Store.getPeople();
+      });
+    });
+    tr.querySelector('.del-person-btn').addEventListener('click', () => {
+      if(!confirm(`'${p.noticeName || p.voteName}'님을 삭제할까요?`)) return;
+      Store.removePerson(p.id);
+      state.people = Store.getPeople();
+      renderPeopleTable();
+    });
+  });
+}
+
+function handleAddPerson(){
+  const positions = {};
+  POSITIONS.forEach(pos => positions[pos.key] = false);
+  const person = {
+    id: uid('p'),
+    voteName: '',
+    noticeName: '',
+    positions,
+  };
+  Store.addPerson(person);
+  state.people = Store.getPeople();
+  renderPeopleTable();
+}
+
+function handleImportExportPeople(){
+  const action = confirm('확인을 누르면 내보내기(클립보드 복사), 취소를 누르면 가져오기를 진행합니다.');
+  if(action){
+    const text = JSON.stringify(state.people, null, 2);
+    navigator.clipboard.writeText(text).then(() => toast('봉사자 목록을 클립보드에 복사했어요.'));
+  }else{
+    const text = prompt('가져올 JSON 텍스트를 붙여넣으세요.');
+    if(!text) return;
+    try{
+      const list = JSON.parse(text);
+      if(!Array.isArray(list)) throw new Error('형식 오류');
+      state.people = list;
+      Store.savePeople(list);
+      renderPeopleTable();
+      toast('봉사자 목록을 가져왔어요.');
+    }catch(e){
+      toast('가져오기에 실패했어요. JSON 형식을 확인해주세요.', true);
+    }
+  }
+}
+
+// ---------------------------------------------------------
+// 3. 투표 입력 탭
+// ---------------------------------------------------------
+let lastParsedDays = [];
+
+function handleParseVote(){
+  const raw = document.getElementById('voteRawInput').value;
+  if(!raw.trim()){ toast('붙여넣은 텍스트가 없어요.', true); return; }
+
+  Store.saveLastVoteRaw(raw);
+  const parsed = parseKakaoVoteText(raw);
+  const statusEl = document.getElementById('voteStatus');
+
+  if(parsed.length === 0){
+    statusEl.textContent = '날짜 패턴을 찾지 못했어요. 형식을 확인해주세요. (예: 2026년 7월 5일 일 :1명)';
+    statusEl.className = 'status-line err';
+    document.getElementById('voteResultCard').classList.add('hidden');
+    return;
+  }
+
+  lastParsedDays = reconcileVoteWithPeople(parsed, state.people);
+  statusEl.textContent = `${parsed.length}개 날짜를 분석했어요.`;
+  statusEl.className = 'status-line ok';
+
+  renderVoteResult();
+
+  // availability 자동 반영(매핑된 이름 기준 voteName 그대로 저장 - 추후 매핑 변경에도 견고)
+  const dateMap = {};
+  lastParsedDays.forEach(day => {
+    const matched = state.dates.find(d => d.year === day.year && d.month === day.month && d.day === day.day);
+    if(matched){
+      dateMap[matched.id] = day.names;
+    }
+  });
+  state.availability = { ...state.availability, ...dateMap };
+  Store.saveDateAvailability(state.availability);
+}
+
+function renderVoteResult(){
+  const card = document.getElementById('voteResultCard');
+  const list = document.getElementById('voteResultList');
+  const badge = document.getElementById('voteSummaryBadge');
+  card.classList.remove('hidden');
+  list.innerHTML = '';
+
+  const totalUnmapped = lastParsedDays.reduce((acc, d) => acc + d.resolved.filter(r => !r.mapped).length, 0);
+  badge.textContent = totalUnmapped > 0 ? `매핑 필요 ${totalUnmapped}건` : '모두 매핑됨';
+  badge.style.color = totalUnmapped > 0 ? 'var(--danger)' : 'var(--green)';
+
+  lastParsedDays.forEach(day => {
+    const matched = state.dates.find(d => d.year === day.year && d.month === day.month && d.day === day.day);
+    const dayDiv = document.createElement('div');
+    dayDiv.className = 'vote-result-day';
+    const dateLabel = `${day.month}/${String(day.day).padStart(2,'0')}(${day.weekday}) — ${day.count}명`;
+    const matchNote = matched ? '' : ' <span style="color:var(--danger)">· 전례력에 없는 날짜</span>';
+
+    dayDiv.innerHTML = `<div class="vote-result-day-head">${dateLabel}${matchNote}</div>`;
+    const chipWrap = document.createElement('div');
+
+    day.resolved.forEach(r => {
+      const chip = document.createElement('span');
+      chip.className = 'vote-name-chip' + (r.mapped ? '' : ' unmapped');
+      chip.innerHTML = r.mapped
+        ? `${escapeHtml(r.person.noticeName || r.person.voteName)}`
+        : `${escapeHtml(r.voteName)} <button class="mini-link">등록</button>`;
+      if(!r.mapped){
+        chip.querySelector('.mini-link').addEventListener('click', () => {
+          const noticeName = prompt(`'${r.voteName}'님의 공지용 이름(이름+세례명)을 입력하세요.`);
+          if(!noticeName) return;
+          const positions = {};
+          POSITIONS.forEach(pos => positions[pos.key] = false);
+          const person = { id: uid('p'), voteName: r.voteName, noticeName: noticeName.trim(), positions };
+          Store.addPerson(person);
+          state.people = Store.getPeople();
+          toast(`'${noticeName}'님을 등록했어요. 봉사자 탭에서 가능 포지션을 지정해주세요.`);
+          renderVoteResult();
+        });
+      }
+      chipWrap.appendChild(chip);
+    });
+    dayDiv.appendChild(chipWrap);
+    list.appendChild(dayDiv);
+  });
+}
+
+// ---------------------------------------------------------
+// 4. 배정 탭
+// ---------------------------------------------------------
+function renderAssignBoard(){
+  const board = document.getElementById('assignBoard');
+  board.innerHTML = '';
+
+  const includedDates = [...state.dates].filter(d => d.include).sort((a,b) => a.day - b.day);
+
+  if(includedDates.length === 0){
+    board.innerHTML = '<p class="empty-hint">배정할 날짜가 없어요. 전례력 탭에서 날짜를 포함시켜주세요.</p>';
+    return;
+  }
+
+  includedDates.forEach(d => {
+    const card = document.createElement('div');
+    card.className = 'assign-card';
+    const mm = String(d.month).padStart(2,'0');
+    const dd = String(d.day).padStart(2,'0');
+
+    card.innerHTML = `
+      <div class="assign-card-head">
+        <span class="lit-chip" style="--lit-color:${colorHexFor(d.colorCode)}; background:${colorHexFor(d.colorCode)}"></span>
+        <span class="ac-date">${mm}/${dd}</span>
+        <span class="ac-title">${escapeHtml(d.title)}</span>
+      </div>
+      <div class="assign-slots">
+        ${POSITIONS.map(pos => `
+          <div class="assign-slot">
+            <span class="slot-label">${pos.label}</span>
+            <select class="slot-select" data-date="${d.id}" data-pos="${pos.key}">
+              <option value="">— 미배정 —</option>
+              ${availablePeopleOptionsFor(d.id, pos.key)}
+            </select>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    board.appendChild(card);
+  });
+
+  // select 값 채우기 + 변경 이벤트
+  document.querySelectorAll('.slot-select').forEach(sel => {
+    const dateId = sel.dataset.date;
+    const posKey = sel.dataset.pos;
+    const assignedId = (state.assignments[dateId] || {})[posKey];
+    if(assignedId) sel.value = assignedId;
+    if(!assignedId) sel.classList.add('empty-warn'); else sel.classList.remove('empty-warn');
+
+    sel.addEventListener('change', () => {
+      if(!state.assignments[dateId]) state.assignments[dateId] = {};
+      state.assignments[dateId][posKey] = sel.value || null;
+      Store.saveAssignments(state.assignments);
+      sel.classList.toggle('empty-warn', !sel.value);
+    });
+  });
+}
+
+function availablePeopleOptionsFor(dateId, posKey){
+  // 그 날짜에 가능하다고 투표한 사람 중, 해당 포지션 가능자 우선 정렬해서 표시
+  // 단, 모든 등록된 사람도 옵션엔 노출(수동 보정 위해) — 투표자는 상단 그룹, 그 외는 하단
+  const availableNames = state.availability[dateId] || [];
+  const availablePeople = state.people.filter(p => availableNames.includes(p.voteName));
+  const otherPeople = state.people.filter(p => !availableNames.includes(p.voteName));
+
+  const renderOpt = p => `<option value="${p.id}">${escapeHtml(p.noticeName || p.voteName)}${p.positions[posKey] ? '' : ' (포지션 미설정)'}</option>`;
+
+  let html = '';
+  if(availablePeople.length > 0){
+    html += `<optgroup label="이 날 투표함">${availablePeople.map(renderOpt).join('')}</optgroup>`;
+  }
+  if(otherPeople.length > 0){
+    html += `<optgroup label="기타">${otherPeople.map(renderOpt).join('')}</optgroup>`;
+  }
+  return html;
+}
+
+function handleRunAssign(){
+  const includedDates = state.dates.filter(d => d.include);
+  if(includedDates.length === 0){ toast('배정할 날짜가 없어요.', true); return; }
+  if(state.people.length === 0){ toast('등록된 봉사자가 없어요.', true); return; }
+
+  const result = autoAssign(includedDates, state.availability, state.people);
+  state.assignments = result;
+  Store.saveAssignments(result);
+  renderAssignBoard();
+
+  const totalSlots = includedDates.length * POSITIONS.length;
+  let filled = 0;
+  Object.values(result).forEach(dayAssign => {
+    Object.values(dayAssign).forEach(v => { if(v) filled++; });
+  });
+  document.getElementById('assignStatus').textContent = `${filled} / ${totalSlots} 슬롯 배정 완료`;
+  toast('자동 배정을 실행했어요. 필요한 부분은 직접 수정해주세요.');
+}
+
+function handleResetAssign(){
+  if(!confirm('모든 배정을 초기화할까요?')) return;
+  state.assignments = {};
+  Store.saveAssignments({});
+  renderAssignBoard();
+  document.getElementById('assignStatus').textContent = '';
+}
+
+// ---------------------------------------------------------
+// 5. 공지 탭
+// ---------------------------------------------------------
+function getColorEmojiFor(colorCode){
+  // 공지 예시: 대축일은 ⬜️(백색 계열), 연중 주일은 🟩(녹색)
+  const map = {
+    green: '🟩',
+    white: '⬜️',
+    red: '🟥',
+    purple: '🟪',
+    black: '⬛️',
+  };
+  return map[colorCode] || '🟩';
+}
+
+function buildNoticeText(){
+  const monthLabel = state.dates.length > 0 ? state.dates[0].month : (document.getElementById('monthInput').value);
+  let text = `☀️${monthLabel}월 봉사일정 공지☀️\n\n`;
+
+  const includedDates = [...state.dates].filter(d => d.include).sort((a,b) => a.day - b.day);
+
+  includedDates.forEach(d => {
+    const mm = String(d.month).padStart(2,'0');
+    const dd = String(d.day).padStart(2,'0');
+    const emoji = getColorEmojiFor(d.colorCode);
+    text += `${mm}/${dd} ${emoji}${d.title}\n`;
+
+    const dayAssign = state.assignments[d.id] || {};
+    POSITIONS.forEach(pos => {
+      const personId = dayAssign[pos.key];
+      const person = personId ? state.people.find(p => p.id === personId) : null;
+      const label = NOTICE_POSITION_LABELS[pos.key];
+      text += `${label} : ${person ? (person.noticeName || person.voteName) : ''}\n`;
+    });
+    text += `\n`;
+  });
+
+  text += `—-\n\n`;
+  const footer = document.getElementById('noticeFooterInput').value.trim();
+  text += footer;
+
+  return text;
+}
+
+function renderNoticePreview(){
+  document.getElementById('noticePreview').textContent = buildNoticeText();
+}
+
+function handleCopyNotice(){
+  const text = buildNoticeText();
+  navigator.clipboard.writeText(text).then(() => toast('공지 내용을 복사했어요.'))
+    .catch(() => toast('복사에 실패했어요. 직접 선택해 복사해주세요.', true));
+}
+
+// ---------------------------------------------------------
+// 프리셋
+// ---------------------------------------------------------
+function renderPresetSelect(){
+  const sel = document.getElementById('presetSelect');
+  const presets = Store.getPresets();
+  sel.innerHTML = '<option value="">— 선택 —</option>' +
+    presets.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+}
+
+function handleSavePreset(){
+  const name = prompt('프리셋 이름을 입력하세요. 예: 기본 안내문');
+  if(!name) return;
+  const presets = Store.getPresets();
+  presets.push({ id: uid('preset'), name: name.trim(), text: document.getElementById('noticeFooterInput').value });
+  Store.savePresets(presets);
+  renderPresetSelect();
+  toast('프리셋을 저장했어요.');
+}
+
+function handleLoadPreset(){
+  const id = document.getElementById('presetSelect').value;
+  if(!id){ toast('불러올 프리셋을 선택해주세요.', true); return; }
+  const presets = Store.getPresets();
+  const preset = presets.find(p => p.id === id);
+  if(!preset) return;
+  document.getElementById('noticeFooterInput').value = preset.text;
+  Store.saveNoticeFooter(preset.text);
+  renderNoticePreview();
+  toast(`'${preset.name}' 프리셋을 불러왔어요.`);
+}
+
+function handleDeletePreset(){
+  const id = document.getElementById('presetSelect').value;
+  if(!id){ toast('삭제할 프리셋을 선택해주세요.', true); return; }
+  const presets = Store.getPresets().filter(p => p.id !== id);
+  Store.savePresets(presets);
+  renderPresetSelect();
+  toast('프리셋을 삭제했어요.');
+}
+
+// ---------------------------------------------------------
+// 유틸
+// ---------------------------------------------------------
+function escapeHtml(str){
+  return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(str){ return escapeHtml(str); }
+
+// ---------------------------------------------------------
+// 초기화
+// ---------------------------------------------------------
+function init(){
+  initTabs();
+  renderDateList();
+  updateMonthLabel();
+  renderPeopleTable();
+  renderPresetSelect();
+
+  const footer = Store.getNoticeFooter();
+  document.getElementById('noticeFooterInput').value = footer;
+  document.getElementById('voteRawInput').value = Store.getLastVoteRaw();
+
+  document.getElementById('fetchLiturgyBtn').addEventListener('click', handleFetchLiturgy);
+  document.getElementById('addDateBtn').addEventListener('click', handleAddDateManually);
+  document.getElementById('showDebugBtn').addEventListener('click', renderDebugPanel);
+
+  document.getElementById('addPersonBtn').addEventListener('click', handleAddPerson);
+  document.getElementById('importPeopleBtn').addEventListener('click', handleImportExportPeople);
+
+  document.getElementById('parseVoteBtn').addEventListener('click', handleParseVote);
+  document.getElementById('clearVoteBtn').addEventListener('click', () => {
+    document.getElementById('voteRawInput').value = '';
+    Store.saveLastVoteRaw('');
+  });
+
+  document.getElementById('runAssignBtn').addEventListener('click', handleRunAssign);
+  document.getElementById('resetAssignBtn').addEventListener('click', handleResetAssign);
+
+  document.getElementById('copyNoticeBtn').addEventListener('click', handleCopyNotice);
+  document.getElementById('noticeFooterInput').addEventListener('input', e => {
+    Store.saveNoticeFooter(e.target.value);
+    renderNoticePreview();
+  });
+  document.getElementById('savePresetBtn').addEventListener('click', handleSavePreset);
+  document.getElementById('loadPresetBtn').addEventListener('click', handleLoadPreset);
+  document.getElementById('deletePresetBtn').addEventListener('click', handleDeletePreset);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
 </body>
 </html>
