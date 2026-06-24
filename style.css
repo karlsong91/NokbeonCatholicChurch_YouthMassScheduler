@@ -1,0 +1,333 @@
+/* ===================== 토큰 ===================== */
+:root{
+  --bg: #0F1115;
+  --panel: #181B21;
+  --panel-2: #1E222A;
+  --line: #272B33;
+  --line-soft: #20242C;
+  --text: #E8E6E1;
+  --text-dim: #ABB0BA;
+  --text-faint: #6E7280;
+  --accent: #C9A24B;      /* 금색 — 전례 장식 느낌 */
+  --accent-dim: #8C7536;
+  --green: #3F7D58;       /* 연중(녹) */
+  --red: #9B3B3B;         /* 순교자(홍) */
+  --white-lit: #C7C2B4;   /* 대축일(백) */
+  --purple: #6B5294;      /* 사순/대림(자) */
+  --danger: #C0524A;
+  --radius: 14px;
+  --radius-sm: 9px;
+  font-size: 16px;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(201,162,75,0.06), transparent 60%),
+    radial-gradient(ellipse 700px 600px at 100% 0%, rgba(63,125,88,0.05), transparent 55%);
+  color: var(--text);
+  font-family: 'Pretendard', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+h1,h2,h3{ font-family: 'Noto Serif KR', serif; margin: 0; }
+
+button{ font-family: inherit; }
+input, select, textarea{ font-family: inherit; }
+
+/* ===================== 레이아웃 ===================== */
+.app-shell{ display:flex; flex-direction:column; min-height:100vh; }
+
+.topbar{
+  position: sticky; top:0; z-index: 50;
+  background: rgba(15,17,21,0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner{
+  max-width: 980px; margin: 0 auto;
+  padding: 14px 18px 0 18px;
+}
+.brand{ display:flex; align-items:center; gap:12px; margin-bottom: 14px;}
+.brand-mark{
+  width: 10px; height: 34px; border-radius: 3px;
+  background: linear-gradient(180deg, var(--green), var(--accent-dim));
+  flex-shrink: 0;
+}
+.brand-text h1{ font-size: 19px; font-weight: 600; letter-spacing: 0.2px; }
+.brand-sub{ margin: 2px 0 0; font-size: 12.5px; color: var(--text-faint); }
+
+.tabs{
+  display:flex; gap: 4px; overflow-x:auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar{ display:none; }
+.tab{
+  flex-shrink:0;
+  background: none; border:none; color: var(--text-faint);
+  font-size: 14px; font-weight: 500;
+  padding: 9px 14px 11px;
+  border-bottom: 2px solid transparent;
+  cursor:pointer;
+  transition: color 0.15s;
+}
+.tab:hover{ color: var(--text-dim); }
+.tab.active{ color: var(--accent); border-bottom-color: var(--accent); }
+
+.content{
+  flex: 1;
+  max-width: 980px; width:100%;
+  margin: 0 auto;
+  padding: 20px 18px 80px;
+}
+
+.panel.hidden{ display:none; }
+
+.panel-head{ margin-bottom: 16px; }
+.panel-head h2{ font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.hint{ color: var(--text-faint); font-size: 13px; line-height: 1.5; margin: 0; }
+
+/* ===================== 카드 ===================== */
+.card{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.card-head-row{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom: 12px;
+}
+.card-head-row h3{ font-size: 15px; font-weight: 600; }
+.sub-title{ font-size: 14px; font-weight: 600; margin: 0 0 10px; color: var(--text-dim); }
+
+.controls-card{ display:flex; align-items:flex-end; gap: 10px; flex-wrap: wrap; }
+
+/* ===================== 폼 요소 ===================== */
+.field{ display:flex; flex-direction:column; gap:5px; font-size:12.5px; color: var(--text-faint); }
+.field.grow{ flex:1; min-width: 160px; }
+.field-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; width:100%; }
+
+input[type="number"], input[type="text"], select{
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  font-size: 14px;
+  min-width: 90px;
+}
+input[type="number"]:focus, input[type="text"]:focus, select:focus{
+  outline: 2px solid var(--accent-dim);
+  outline-offset: 0;
+}
+select{ appearance:none; cursor:pointer; }
+
+.vote-textarea{
+  width: 100%;
+  min-height: 220px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  resize: vertical;
+  font-family: 'Pretendard', monospace;
+}
+.vote-textarea:focus{ outline: 2px solid var(--accent-dim); }
+
+/* ===================== 버튼 ===================== */
+.btn{
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:hover{ background: #262B34; border-color: #353B47; }
+.btn:active{ transform: scale(0.98); }
+.btn-primary{
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1B1505;
+  font-weight: 600;
+}
+.btn-primary:hover{ background: #D9B65C; border-color:#D9B65C; }
+.btn-ghost{ background: transparent; }
+.btn-sm{ padding: 7px 12px; font-size: 13px; }
+.btn-icon{ margin-right: 4px; }
+.btn:disabled{ opacity:0.45; cursor:not-allowed; }
+
+.status-line{ font-size: 12.5px; color: var(--text-faint); min-height: 18px; margin: 8px 0 0; }
+.status-line.ok{ color: var(--green); }
+.status-line.err{ color: var(--danger); }
+
+.badge{
+  font-size: 12px; padding: 3px 9px; border-radius: 20px;
+  background: var(--panel-2); color: var(--text-dim); border:1px solid var(--line);
+}
+
+.empty-hint{ color: var(--text-faint); font-size: 13px; text-align:center; padding: 18px 0 6px; }
+
+/* ===================== 날짜 카드 (전례력) ===================== */
+.date-list{ display:flex; flex-direction:column; gap: 10px; }
+.date-card{
+  display:flex; align-items:stretch; gap: 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  position: relative;
+  overflow: hidden;
+}
+.date-card::before{
+  content:'';
+  position:absolute; left:0; top:0; bottom:0; width:4px;
+  background: var(--lit-color, var(--green));
+}
+.date-card .date-num{
+  font-family:'Noto Serif KR', serif;
+  font-size: 26px; font-weight: 700;
+  width: 56px; flex-shrink:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  line-height:1.1;
+  padding-left: 6px;
+}
+.date-card .date-num small{ font-size:11px; color:var(--text-faint); font-weight:400; font-family:'Pretendard'; }
+.date-card .date-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; justify-content:center;}
+.date-card .date-title-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.date-card .date-title{ font-size:14.5px; font-weight:600; }
+.date-card .liturgy-color-chip{
+  font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight:600;
+  border: 1px solid currentColor;
+}
+.date-card .date-meta{ font-size:12px; color:var(--text-faint); }
+.date-card .date-edit-fields{ display:none; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.date-card.editing .date-edit-fields{ display:flex; }
+.date-card.editing .date-title-row{ display:none; }
+.date-card .date-actions{ display:flex; flex-direction:column; gap:6px; justify-content:center; flex-shrink:0; }
+.icon-btn{
+  border:1px solid var(--line); background:var(--panel); color:var(--text-faint);
+  width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:13px;
+  display:flex; align-items:center; justify-content:center;
+}
+.icon-btn:hover{ color: var(--text); border-color:#353B47; }
+.icon-btn.danger:hover{ color: var(--danger); border-color: var(--danger); }
+
+/* ===================== 봉사자 표 ===================== */
+.table-wrap{ overflow-x:auto; }
+.people-table{ width:100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
+.people-table th{
+  text-align:left; color: var(--text-faint); font-weight:500; font-size:12px;
+  padding: 8px 8px; border-bottom: 1px solid var(--line);
+  white-space:nowrap;
+}
+.people-table td{ padding: 7px 8px; border-bottom: 1px solid var(--line-soft); vertical-align:middle; }
+.people-table input[type="text"]{ width: 100%; min-width: 110px; padding:6px 8px; font-size:13px; }
+.people-table input[type="checkbox"]{ width:18px; height:18px; accent-color: var(--accent); cursor:pointer; }
+.people-table td.chk{ text-align:center; }
+
+/* ===================== 투표 결과 ===================== */
+.vote-result-list{ display:flex; flex-direction:column; gap:10px; }
+.vote-result-day{
+  border:1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px;
+  background: var(--panel-2);
+}
+.vote-result-day-head{ font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-dim); }
+.vote-name-chip{
+  display:inline-flex; align-items:center; gap:6px;
+  background: var(--panel); border:1px solid var(--line);
+  padding: 4px 10px; border-radius: 20px; font-size: 12.5px;
+  margin: 2px 4px 2px 0;
+}
+.vote-name-chip.unmapped{ border-color: var(--danger); color: var(--danger); }
+.vote-name-chip .mini-link{
+  font-size:11px; color: var(--accent); cursor:pointer; text-decoration:underline;
+  background:none; border:none; padding:0; font-family:inherit;
+}
+
+/* ===================== 배정 보드 ===================== */
+.assign-board{ display:flex; flex-direction:column; gap: 14px; }
+.assign-card{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.assign-card-head{
+  display:flex; align-items:center; gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.assign-card-head .lit-chip{
+  width:8px; height:8px; border-radius:50%; flex-shrink:0;
+  background: var(--lit-color, var(--green));
+}
+.assign-card-head .ac-date{ font-weight:600; font-size:14.5px; font-family:'Noto Serif KR',serif; }
+.assign-card-head .ac-title{ font-size:12.5px; color: var(--text-faint); }
+.assign-slots{
+  display:grid; grid-template-columns: repeat(5, 1fr);
+  gap: 1px; background: var(--line);
+}
+@media (max-width: 720px){
+  .assign-slots{ grid-template-columns: repeat(2,1fr); }
+}
+.assign-slot{
+  background: var(--panel); padding: 10px 12px;
+  display:flex; flex-direction:column; gap:6px;
+}
+.assign-slot .slot-label{ font-size:11px; color: var(--text-faint); font-weight:600; letter-spacing:0.3px;}
+.assign-slot select{
+  width:100%; padding: 7px 8px; font-size: 13px;
+  background: var(--panel-2);
+}
+.assign-slot select.empty-warn{ border-color: var(--danger); }
+
+/* ===================== 공지 미리보기 ===================== */
+.notice-preview{
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  font-family: 'Pretendard', monospace;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* ===================== 토스트 ===================== */
+.toast{
+  position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: #20242C; border: 1px solid var(--line);
+  color: var(--text); padding: 11px 20px; border-radius: 30px;
+  font-size: 13.5px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  opacity: 0; pointer-events:none; transition: all 0.25s ease;
+  z-index: 100;
+}
+.toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+/* ===================== 반응형 ===================== */
+@media (max-width: 600px){
+  .topbar-inner{ padding: 12px 14px 0; }
+  .content{ padding: 16px 12px 70px; }
+  .date-card{ flex-wrap:wrap; }
+  .controls-card{ flex-direction:column; align-items:stretch; }
+  .controls-card .btn{ width:100%; }
+  .field{ width:100%; }
+}

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>봉사 일정 배정</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- 상단 헤더 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" id="liturgicalDot"></span>
+        <div class="brand-text">
+          <h1>봉사 일정 배정</h1>
+          <p id="monthLabel" class="brand-sub">월을 선택하세요</p>
+        </div>
+      </div>
+      <nav class="tabs" id="mainTabs">
+        <button class="tab active" data-tab="calendar">전례력</button>
+        <button class="tab" data-tab="people">봉사자</button>
+        <button class="tab" data-tab="vote">투표 입력</button>
+        <button class="tab" data-tab="assign">배정</button>
+        <button class="tab" data-tab="notice">공지</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="content">
+
+    <!-- ===================== 1. 전례력 탭 ===================== -->
+    <section class="panel" id="tab-calendar">
+      <div class="panel-head">
+        <h2>전례력 불러오기</h2>
+        <p class="hint">대상 월의 주일·의무대축일을 가져옵니다. 자동으로 가져온 뒤 직접 수정할 수 있어요.</p>
+      </div>
+
+      <div class="card controls-card">
+        <div class="field-row">
+          <label class="field">
+            <span>연도</span>
+            <input type="number" id="yearInput" value="2026" min="2000" max="2100">
+          </label>
+          <label class="field">
+            <span>월</span>
+            <select id="monthInput">
+              <option value="1">1월</option><option value="2">2월</option><option value="3">3월</option>
+              <option value="4">4월</option><option value="5">5월</option><option value="6">6월</option>
+              <option value="7" selected>7월</option><option value="8">8월</option><option value="9">9월</option>
+              <option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
+            </select>
+          </label>
+          <button class="btn btn-primary" id="fetchLiturgyBtn">
+            <span class="btn-icon">↓</span> 자동으로 가져오기
+          </button>
+        </div>
+        <p class="status-line" id="fetchStatus"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <h3>날짜 목록</h3>
+          <button class="btn btn-ghost btn-sm" id="addDateBtn">+ 날짜 직접 추가</button>
+        </div>
+        <div id="dateList" class="date-list">
+          <!-- 날짜 카드가 여기 렌더링됨 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2. 봉사자 탭 ===================== -->
+    <section class="panel hidden" id="tab-people">
+      <div class="panel-head">
+        <h2>봉사자 관리</h2>
+        <p class="hint">투표(카카오톡) 표시 이름과 공지에 쓸 이름을 매핑하고, 가능한 봉사 포지션을 지정하세요.</p>
+      </div>
+
+      <div class="card controls-card">
+        <button class="btn btn-primary" id="addPersonBtn">+ 봉사자 추가</button>
+        <button class="btn btn-ghost" id="importPeopleBtn">목록 내보내기/가져오기</button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="people-table" id="peopleTable">
+            <thead>
+              <tr>
+                <th>투표 표시 이름(카톡)</th>
+                <th>공지용 이름(이름+세례명)</th>
+                <th>해설</th>
+                <th>독서1</th>
+                <th>독서2</th>
+                <th>대복사</th>
+                <th>소복사</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="peopleTableBody"></tbody>
+          </table>
+        </div>
+        <p class="empty-hint" id="peopleEmptyHint">아직 등록된 봉사자가 없어요. 봉사자를 추가하거나, 투표 입력 탭에서 자동으로 등록할 수 있어요.</p>
+      </div>
+    </section>
+
+    <!-- ===================== 3. 투표 입력 탭 ===================== -->
+    <section class="panel hidden" id="tab-vote">
+      <div class="panel-head">
+        <h2>투표 현황 붙여넣기</h2>
+        <p class="hint">카카오톡 투표 화면의 '항목별' 탭에서 복사한 텍스트를 그대로 붙여넣으세요.</p>
+      </div>
+
+      <div class="card">
+        <textarea id="voteRawInput" class="vote-textarea" placeholder="예시)
+7월 봉사 가능 일정 확인
+2026년 7월 5일 일 :1명
+홍길동
+2026년 7월 12일 일: 3명
+김영희
+이철수
+홍길동"></textarea>
+        <div class="field-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="parseVoteBtn">텍스트 분석하기</button>
+          <button class="btn btn-ghost" id="clearVoteBtn">지우기</button>
+        </div>
+        <p class="status-line" id="voteStatus"></p>
+      </div>
+
+      <div class="card hidden" id="voteResultCard">
+        <div class="card-head-row">
+          <h3>분석 결과</h3>
+          <span class="badge" id="voteSummaryBadge"></span>
+        </div>
+        <div id="voteResultList" class="vote-result-list"></div>
+        <p class="hint" style="margin-top:10px;">매핑되지 않은 이름은 <b>새 봉사자로 등록</b>하거나 <b>기존 이름에 연결</b>할 수 있어요.</p>
+      </div>
+    </section>
+
+    <!-- ===================== 4. 배정 탭 ===================== -->
+    <section class="panel hidden" id="tab-assign">
+      <div class="panel-head">
+        <h2>자동 배정</h2>
+        <p class="hint">가능 일자가 적은 사람부터 우선 배치하고, 같은 사람이 연속으로 같은 포지션에 배정되지 않도록 합니다.</p>
+      </div>
+
+      <div class="card controls-card">
+        <button class="btn btn-primary" id="runAssignBtn">⚙ 자동 배정 실행</button>
+        <button class="btn btn-ghost" id="resetAssignBtn">전체 초기화</button>
+        <span class="status-line" id="assignStatus"></span>
+      </div>
+
+      <div id="assignBoard" class="assign-board"></div>
+    </section>
+
+    <!-- ===================== 5. 공지 탭 ===================== -->
+    <section class="panel hidden" id="tab-notice">
+      <div class="panel-head">
+        <h2>공지 만들기</h2>
+        <p class="hint">배정 결과를 정해진 공지 양식에 맞춰 자동으로 작성합니다. 안내 문구는 프리셋으로 저장해두고 재사용하세요.</p>
+      </div>
+
+      <div class="card controls-card">
+        <label class="field grow">
+          <span>안내 문구 프리셋</span>
+          <select id="presetSelect"><option value="">— 선택 —</option></select>
+        </label>
+        <button class="btn btn-ghost btn-sm" id="loadPresetBtn">불러오기</button>
+        <button class="btn btn-ghost btn-sm" id="savePresetBtn">현재 문구 저장</button>
+        <button class="btn btn-ghost btn-sm" id="deletePresetBtn">삭제</button>
+      </div>
+
+      <div class="card">
+        <h3 class="sub-title">안내 문구 (🔔 항목, 한 줄에 하나씩)</h3>
+        <textarea id="noticeFooterInput" class="vote-textarea" style="min-height:160px;"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <h3>공지 미리보기</h3>
+          <button class="btn btn-primary btn-sm" id="copyNoticeBtn">전체 복사</button>
+        </div>
+        <pre class="notice-preview" id="noticePreview"></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="liturgy.js"></script>
+<script src="parser.js"></script>
+<script src="assign.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
