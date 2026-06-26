@@ -37,8 +37,9 @@ function initTabs(){
 
 function updateMonthLabel(){
   const el = document.getElementById('monthLabel');
-  if(state.dates.length === 0){ el.textContent = '월을 선택하세요'; return; }
-  const { year, month } = state.dates[0];
+  const year = parseInt(document.getElementById('yearInput').value, 10);
+  const month = parseInt(document.getElementById('monthInput').value, 10);
+  if(!year || !month){ el.textContent = '월을 선택하세요'; return; }
   el.textContent = `${year}년 ${month}월 봉사 일정`;
 }
 
@@ -49,12 +50,19 @@ function renderDateList(){
   const container = document.getElementById('dateList');
   container.innerHTML = '';
 
-  if(state.dates.length === 0){
-    container.innerHTML = '<p class="empty-hint">아직 날짜가 없어요. 위에서 "자동으로 가져오기"를 눌러보세요.</p>';
+  const year = parseInt(document.getElementById('yearInput').value, 10);
+  const month = parseInt(document.getElementById('monthInput').value, 10);
+
+  // 화면에는 현재 선택된 연/월의 날짜만 표시한다. 다른 달의 날짜는
+  // state.dates에 그대로 보존되어, 그 달을 다시 선택하면 다시 나타난다.
+  const datesForThisMonth = state.dates.filter(d => d.year === year && d.month === month);
+
+  if(datesForThisMonth.length === 0){
+    container.innerHTML = '<p class="empty-hint">이 달에는 아직 날짜가 없어요. 위에서 "자동으로 가져오기"를 눌러보세요.</p>';
     return;
   }
 
-  const sorted = [...state.dates].sort((a,b) => a.day - b.day);
+  const sorted = [...datesForThisMonth].sort((a,b) => a.day - b.day);
 
   sorted.forEach(d => {
     const card = document.createElement('div');
@@ -174,8 +182,10 @@ async function handleFetchLiturgy(){
     statusEl.className = 'status-line err';
   }finally{
     btn.disabled = false;
-    // 진단 로그가 있으면 버튼 노출 (성공이든 실패든 항상 확인 가능하게)
-    if(window.__fetchDebugLog && window.__fetchDebugLog.length > 0){
+    // 평소(정상 작동 시)에는 진단 버튼을 숨기고, 실패했을 때만 노출한다.
+    // 진단 로그 자체는 계속 수집해두므로, 다음에 비슷한 문제가 생기면 바로 활용 가능하다.
+    const isErrorState = statusEl.classList.contains('err');
+    if(isErrorState && window.__fetchDebugLog && window.__fetchDebugLog.length > 0){
       debugBtn.classList.remove('hidden');
     }
   }
@@ -187,7 +197,8 @@ function renderDebugPanel(){
   if(log.length === 0){
     debugPanel.textContent = '진단 로그가 없어요.';
   }else{
-    debugPanel.textContent = log.map((entry, i) => {
+    const versionLine = `[liturgy.js 버전: ${typeof LITURGY_JS_VERSION !== 'undefined' ? LITURGY_JS_VERSION : '(버전 정보 없음 - 캐시된 옛 파일일 가능성)'}]\n\n`;
+    debugPanel.textContent = versionLine + log.map((entry, i) => {
       const lines = [`[${i+1}] step=${entry.step} status=${entry.status}`];
       Object.keys(entry).forEach(k => {
         if(['step','status','time'].includes(k)) return;
@@ -407,7 +418,12 @@ function renderAssignBoard(){
   const board = document.getElementById('assignBoard');
   board.innerHTML = '';
 
-  const includedDates = [...state.dates].filter(d => d.include).sort((a,b) => a.day - b.day);
+  const year = parseInt(document.getElementById('yearInput').value, 10);
+  const month = parseInt(document.getElementById('monthInput').value, 10);
+
+  const includedDates = state.dates
+    .filter(d => d.year === year && d.month === month && d.include)
+    .sort((a,b) => a.day - b.day);
 
   if(includedDates.length === 0){
     board.innerHTML = '<p class="empty-hint">배정할 날짜가 없어요. 전례력 탭에서 날짜를 포함시켜주세요.</p>';
@@ -478,13 +494,15 @@ function availablePeopleOptionsFor(dateId, posKey){
 }
 
 function handleRunAssign(){
-  const includedDates = state.dates.filter(d => d.include);
+  const year = parseInt(document.getElementById('yearInput').value, 10);
+  const month = parseInt(document.getElementById('monthInput').value, 10);
+  const includedDates = state.dates.filter(d => d.year === year && d.month === month && d.include);
   if(includedDates.length === 0){ toast('배정할 날짜가 없어요.', true); return; }
   if(state.people.length === 0){ toast('등록된 봉사자가 없어요.', true); return; }
 
   const result = autoAssign(includedDates, state.availability, state.people);
-  state.assignments = result;
-  Store.saveAssignments(result);
+  state.assignments = { ...state.assignments, ...result };
+  Store.saveAssignments(state.assignments);
   renderAssignBoard();
 
   const totalSlots = includedDates.length * POSITIONS.length;
@@ -497,9 +515,12 @@ function handleRunAssign(){
 }
 
 function handleResetAssign(){
-  if(!confirm('모든 배정을 초기화할까요?')) return;
-  state.assignments = {};
-  Store.saveAssignments({});
+  if(!confirm('이번 달의 배정을 초기화할까요?')) return;
+  const year = parseInt(document.getElementById('yearInput').value, 10);
+  const month = parseInt(document.getElementById('monthInput').value, 10);
+  const datesThisMonth = state.dates.filter(d => d.year === year && d.month === month);
+  datesThisMonth.forEach(d => { delete state.assignments[d.id]; });
+  Store.saveAssignments(state.assignments);
   renderAssignBoard();
   document.getElementById('assignStatus').textContent = '';
 }
@@ -520,10 +541,13 @@ function getColorEmojiFor(colorCode){
 }
 
 function buildNoticeText(){
-  const monthLabel = state.dates.length > 0 ? state.dates[0].month : (document.getElementById('monthInput').value);
-  let text = `☀️${monthLabel}월 봉사일정 공지☀️\n\n`;
+  const year = parseInt(document.getElementById('yearInput').value, 10);
+  const month = parseInt(document.getElementById('monthInput').value, 10);
+  let text = `☀️${month}월 봉사일정 공지☀️\n\n`;
 
-  const includedDates = [...state.dates].filter(d => d.include).sort((a,b) => a.day - b.day);
+  const includedDates = state.dates
+    .filter(d => d.year === year && d.month === month && d.include)
+    .sort((a,b) => a.day - b.day);
 
   includedDates.forEach(d => {
     const mm = String(d.month).padStart(2,'0');
@@ -624,6 +648,10 @@ function init(){
   document.getElementById('fetchLiturgyBtn').addEventListener('click', handleFetchLiturgy);
   document.getElementById('addDateBtn').addEventListener('click', handleAddDateManually);
   document.getElementById('showDebugBtn').addEventListener('click', renderDebugPanel);
+
+  // 연/월을 바꾸면 화면에 표시되는 날짜 목록도 그 달 기준으로 즉시 갱신
+  document.getElementById('yearInput').addEventListener('change', () => { renderDateList(); updateMonthLabel(); });
+  document.getElementById('monthInput').addEventListener('change', () => { renderDateList(); updateMonthLabel(); });
 
   document.getElementById('addPersonBtn').addEventListener('click', handleAddPerson);
   document.getElementById('importPeopleBtn').addEventListener('click', handleImportExportPeople);
