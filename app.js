@@ -258,14 +258,17 @@ function renderPeopleTable(){
   emptyHint.style.display = 'none';
 
   state.people.forEach(p => {
+    const isFromSheet = p.source === 'sheet';
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><input type="text" class="f-voteName" value="${escapeAttr(p.voteName)}"></td>
-      <td><input type="text" class="f-noticeName" value="${escapeAttr(p.noticeName)}" placeholder="이름 세례명"></td>
-      ${POSITIONS.map(pos => `<td class="chk"><input type="checkbox" class="f-pos" data-pos="${pos.key}" ${p.positions[pos.key] ? 'checked' : ''}></td>`).join('')}
-      <td><button class="icon-btn danger del-person-btn">✕</button></td>
+      <td>${isFromSheet ? escapeHtml(p.voteName) : `<input type="text" class="f-voteName" value="${escapeAttr(p.voteName)}">`}</td>
+      <td>${isFromSheet ? escapeHtml(p.noticeName) : `<input type="text" class="f-noticeName" value="${escapeAttr(p.noticeName)}" placeholder="이름 세례명">`}</td>
+      ${POSITIONS.map(pos => `<td class="chk"><input type="checkbox" class="f-pos" data-pos="${pos.key}" ${p.positions[pos.key] ? 'checked' : ''} ${isFromSheet ? 'disabled title="구글시트에서만 수정할 수 있어요"' : ''}></td>`).join('')}
+      <td>${isFromSheet ? '<span class="badge">명부</span>' : '<button class="icon-btn danger del-person-btn">✕</button>'}</td>
     `;
     tbody.appendChild(tr);
+
+    if(isFromSheet) return; // 시트 출신은 모든 입력이 읽기 전용이라 이벤트 바인딩 불필요
 
     tr.querySelector('.f-voteName').addEventListener('change', e => {
       Store.updatePerson(p.id, { voteName: e.target.value.trim() });
@@ -277,7 +280,13 @@ function renderPeopleTable(){
     });
     tr.querySelectorAll('.f-pos').forEach(chk => {
       chk.addEventListener('change', () => {
-        const positions = { ...p.positions, [chk.dataset.pos]: chk.checked };
+        // 클로저로 캡처된 p.positions는 이 행을 처음 그릴 때의 스냅샷이라,
+        // 같은 사람의 체크박스를 연속으로 여러 개 클릭하면 이전 클릭 결과가 반영되기 전의
+        // 옛 positions를 기준으로 다시 계산되어 앞서 체크한 항목이 사라지는 문제가 있었다.
+        // 매번 Store에서 그 사람의 최신 positions를 다시 읽어와 그 위에 patch한다.
+        const latest = Store.getPeople().find(person => person.id === p.id);
+        const basePositions = latest ? latest.positions : p.positions;
+        const positions = { ...basePositions, [chk.dataset.pos]: chk.checked };
         Store.updatePerson(p.id, { positions });
         state.people = Store.getPeople();
       });
@@ -299,10 +308,78 @@ function handleAddPerson(){
     voteName: '',
     noticeName: '',
     positions,
+    source: 'manual', // 수동 추가 - 이 사람만 앱에서 직접 포지션 체크 가능
   };
   Store.addPerson(person);
   state.people = Store.getPeople();
   renderPeopleTable();
+}
+
+async function handleFetchPeopleSheet(){
+  const urlInput = document.getElementById('peopleSheetUrlInput');
+  const statusEl = document.getElementById('peopleSheetStatus');
+  const btn = document.getElementById('fetchPeopleSheetBtn');
+  const debugBtn = document.getElementById('showPeopleSheetDebugBtn');
+  const debugPanel = document.getElementById('peopleSheetDebugPanel');
+
+  const url = urlInput.value.trim();
+  if(!url){ statusEl.textContent = '구글시트 CSV 게시 URL을 입력해주세요.'; statusEl.className = 'status-line err'; return; }
+
+  Store.savePeopleSheetUrl(url);
+  statusEl.textContent = '시트를 불러오는 중...';
+  statusEl.className = 'status-line';
+  btn.disabled = true;
+  debugBtn.classList.add('hidden');
+  debugPanel.classList.add('hidden');
+
+  try{
+    const sheetPeople = await fetchPeopleFromSheet(url);
+
+    // 기존에 "수동 추가"한 사람(시트에 없는 임시 봉사자)은 그대로 보존하고,
+    // "시트 출신" 사람만 이번에 새로 가져온 내용으로 통째로 교체한다.
+    const manualPeople = state.people.filter(p => p.source !== 'sheet');
+    state.people = [...sheetPeople, ...manualPeople];
+    Store.savePeople(state.people);
+
+    statusEl.textContent = `명부에서 ${sheetPeople.length}명을 불러왔어요.`;
+    statusEl.className = 'status-line ok';
+    renderPeopleTable();
+  }catch(e){
+    console.error(e);
+    if(e.code === 'MISSING_COLUMNS'){
+      statusEl.textContent = e.message;
+    }else if(e.code === 'EMPTY'){
+      statusEl.textContent = '시트는 불러왔지만 사람이 한 명도 없어요. 시트 내용을 확인해주세요.';
+    }else{
+      statusEl.textContent = '불러오기에 실패했어요. URL이 올바른지, "웹에 게시"가 되어 있는지 확인해주세요.';
+    }
+    statusEl.className = 'status-line err';
+    if(window.__fetchDebugLog && window.__fetchDebugLog.length > 0){
+      debugBtn.classList.remove('hidden');
+    }
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+function renderPeopleSheetDebugPanel(){
+  const debugPanel = document.getElementById('peopleSheetDebugPanel');
+  const log = window.__fetchDebugLog || [];
+  if(log.length === 0){
+    debugPanel.textContent = '진단 로그가 없어요.';
+  }else{
+    debugPanel.textContent = log.map((entry, i) => {
+      const lines = [`[${i+1}] step=${entry.step} status=${entry.status}`];
+      Object.keys(entry).forEach(k => {
+        if(['step','status','time'].includes(k)) return;
+        let val = entry[k];
+        if(typeof val === 'object') val = JSON.stringify(val);
+        lines.push(`    ${k}: ${val}`);
+      });
+      return lines.join('\n');
+    }).join('\n\n');
+  }
+  debugPanel.classList.toggle('hidden');
 }
 
 function handleImportExportPeople(){
@@ -393,11 +470,11 @@ function renderVoteResult(){
         : `${escapeHtml(r.voteName)} <button class="mini-link">등록</button>`;
       if(!r.mapped){
         chip.querySelector('.mini-link').addEventListener('click', () => {
-          const noticeName = prompt(`'${r.voteName}'님의 공지용 이름(이름+세례명)을 입력하세요.`);
+          const noticeName = prompt(`'${r.voteName}'님의 공지용 이름(이름+세례명)을 입력하세요.\n(이미 구글시트 명부에 있는 분이라면, 시트의 VoteName 칸을 이 닉네임으로 맞춰서 다시 불러오는 걸 추천해요.)`);
           if(!noticeName) return;
           const positions = {};
           POSITIONS.forEach(pos => positions[pos.key] = false);
-          const person = { id: uid('p'), voteName: r.voteName, noticeName: noticeName.trim(), positions };
+          const person = { id: uid('p'), voteName: r.voteName, noticeName: noticeName.trim(), positions, source: 'manual' };
           Store.addPerson(person);
           state.people = Store.getPeople();
           toast(`'${noticeName}'님을 등록했어요. 봉사자 탭에서 가능 포지션을 지정해주세요.`);
@@ -644,6 +721,7 @@ function init(){
   const footer = Store.getNoticeFooter();
   document.getElementById('noticeFooterInput').value = footer;
   document.getElementById('voteRawInput').value = Store.getLastVoteRaw();
+  document.getElementById('peopleSheetUrlInput').value = Store.getPeopleSheetUrl();
 
   document.getElementById('fetchLiturgyBtn').addEventListener('click', handleFetchLiturgy);
   document.getElementById('addDateBtn').addEventListener('click', handleAddDateManually);
@@ -655,6 +733,13 @@ function init(){
 
   document.getElementById('addPersonBtn').addEventListener('click', handleAddPerson);
   document.getElementById('importPeopleBtn').addEventListener('click', handleImportExportPeople);
+  document.getElementById('fetchPeopleSheetBtn').addEventListener('click', handleFetchPeopleSheet);
+  document.getElementById('showPeopleSheetDebugBtn').addEventListener('click', renderPeopleSheetDebugPanel);
+  document.getElementById('openPeopleSheetBtn').addEventListener('click', () => {
+    const url = document.getElementById('peopleSheetUrlInput').value.trim();
+    if(!url){ toast('먼저 시트 URL을 입력해주세요.', true); return; }
+    toast('이 URL은 CSV 게시본이라 직접 열어도 표가 안 보여요. 구글 드라이브에서 원본 시트를 직접 열어 수정해주세요.');
+  });
 
   document.getElementById('parseVoteBtn').addEventListener('click', handleParseVote);
   document.getElementById('clearVoteBtn').addEventListener('click', () => {

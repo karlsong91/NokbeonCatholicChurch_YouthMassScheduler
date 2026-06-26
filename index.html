@@ -81,11 +81,25 @@
     <section class="panel hidden" id="tab-people">
       <div class="panel-head">
         <h2>봉사자 관리</h2>
-        <p class="hint">투표(카카오톡) 표시 이름과 공지에 쓸 이름을 매핑하고, 가능한 봉사 포지션을 지정하세요.</p>
+        <p class="hint">구글시트(명부)를 불러와요. 가능한 봉사 포지션은 이 앱이 아니라 구글시트에서 직접 수정해주세요.</p>
       </div>
 
       <div class="card controls-card">
-        <button class="btn btn-primary" id="addPersonBtn">+ 봉사자 추가</button>
+        <label class="field grow">
+          <span>구글시트 CSV 게시 URL</span>
+          <input type="text" id="peopleSheetUrlInput" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv">
+        </label>
+        <button class="btn btn-primary" id="fetchPeopleSheetBtn">
+          <span class="btn-icon">↓</span> 시트에서 불러오기
+        </button>
+        <button class="btn btn-ghost" id="openPeopleSheetBtn">시트 열기 ↗</button>
+      </div>
+      <p class="status-line" id="peopleSheetStatus"></p>
+      <button class="btn btn-ghost btn-sm hidden" id="showPeopleSheetDebugBtn">🔍 실패 원인 자세히 보기</button>
+      <pre class="notice-preview hidden" id="peopleSheetDebugPanel" style="margin-top:10px; margin-bottom:14px; font-size:11.5px;"></pre>
+
+      <div class="card controls-card">
+        <button class="btn btn-ghost" id="addPersonBtn">+ 명부에 없는 사람 추가</button>
         <button class="btn btn-ghost" id="importPeopleBtn">목록 내보내기/가져오기</button>
       </div>
 
@@ -107,7 +121,7 @@
             <tbody id="peopleTableBody"></tbody>
           </table>
         </div>
-        <p class="empty-hint" id="peopleEmptyHint">아직 등록된 봉사자가 없어요. 봉사자를 추가하거나, 투표 입력 탭에서 자동으로 등록할 수 있어요.</p>
+        <p class="empty-hint" id="peopleEmptyHint">아직 불러온 봉사자가 없어요. 위에서 구글시트 URL을 입력하고 "시트에서 불러오기"를 눌러보세요.</p>
       </div>
     </section>
 
@@ -196,10 +210,11 @@
   <div class="toast" id="toast"></div>
 </div>
 
-<script src="data.js?v=2026062601"></script>
-<script src="liturgy.js?v=2026062601"></script>
-<script src="parser.js?v=2026062601"></script>
-<script src="assign.js?v=2026062601"></script>
-<script src="app.js?v=2026062601"></script>
+<script src="data.js?v=2026062603"></script>
+<script src="liturgy.js?v=2026062603"></script>
+<script src="peopleSheet.js?v=2026062603"></script>
+<script src="parser.js?v=2026062603"></script>
+<script src="assign.js?v=2026062603"></script>
+<script src="app.js?v=2026062603"></script>
 </body>
 </html>

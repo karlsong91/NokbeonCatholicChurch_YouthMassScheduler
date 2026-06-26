@@ -9,6 +9,7 @@ const STORAGE_KEYS = {
   PRESETS: 'msched_presets_v1',
   NOTICE_FOOTER: 'msched_notice_footer_v1',
   LAST_VOTE_RAW: 'msched_last_vote_raw_v1',
+  PEOPLE_SHEET_URL: 'msched_people_sheet_url_v1',
 };
 
 const POSITIONS = [
@@ -106,6 +107,10 @@ const Store = {
   // ---------- 마지막 투표 원문 ----------
   getLastVoteRaw(){ return this._get(STORAGE_KEYS.LAST_VOTE_RAW, ''); },
   saveLastVoteRaw(text){ this._set(STORAGE_KEYS.LAST_VOTE_RAW, text); },
+
+  // ---------- 봉사자 명부 구글시트 URL ----------
+  getPeopleSheetUrl(){ return this._get(STORAGE_KEYS.PEOPLE_SHEET_URL, ''); },
+  savePeopleSheetUrl(url){ this._set(STORAGE_KEYS.PEOPLE_SHEET_URL, url); },
 };
 
 function uid(prefix){
