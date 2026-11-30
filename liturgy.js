@@ -1,8 +1,12 @@
 // ============================================================
 // liturgy.js — 가톨릭굿뉴스 매일미사 월력에서 주일/의무대축일 추출
-// VERSION: step2-domparser-v2
+// VERSION: step3-own-proxy
 // ============================================================
-const LITURGY_JS_VERSION = 'step2-domparser-v2';
+const LITURGY_JS_VERSION = 'step3-own-proxy';
+
+// Cloudflare Worker 주소 (배포 후 여기에 붙여넣기). 비워두면 기존 공개 프록시만 사용.
+// 예: 'https://liturgy-proxy.내계정.workers.dev'
+const LITURGY_PROXY_URL = 'https://liturgy-proxy.karl-song91.workers.dev/';
 
 // 한국 가톨릭 의무축일(고정) — 자동 추정 시 우선 후보로 표시
 // 매년 거의 동일하나 사목력 조정이 있을 수 있어 "추천 표시"로만 사용하고
@@ -192,6 +196,7 @@ async function fetchWithFallback(url){
 
   // ---- 2단계: 프록시들을 순서대로 시도 ----
   const proxies = [
+    ...(LITURGY_PROXY_URL ? [{ name: 'own-worker', build: (u) => LITURGY_PROXY_URL + '?url=' + encodeURIComponent(u), unwrap: null }] : []),
     { name: 'corsproxy.io', build: (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u), unwrap: null },
     { name: 'allorigins.win(raw)', build: (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u), unwrap: null },
     { name: 'allorigins.win(get/json)', build: (u) => 'https://api.allorigins.win/get?url=' + encodeURIComponent(u), unwrap: (text) => {
